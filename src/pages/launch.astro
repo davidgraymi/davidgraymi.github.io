@@ -121,20 +121,22 @@ const hobbies = offTheClock.slice(1);
 
   {/* ------------------------------------------------ 2 · the numbers */}
   <section class="stage numbers" aria-labelledby="numbers-title">
-    <h2 id="numbers-title" class="numbers-intro">Five years of software that had to work.<br /><span>Here's what that adds up to.</span></h2>
-    {
-      stats.map((s, i) => (
-        <div class="stat">
-          <p class="stat-inner">
-            <span class="stat-value">{s.value}</span>
-            <span class="stat-label">
-              {s.label}
-              <sup><a id={`fnref-${i + 1}`} href={`#fn-${i + 1}`} class="fn-mark" aria-label={`Footnote ${i + 1}`}>{i + 1}</a></sup>
-            </span>
-          </p>
-        </div>
-      ))
-    }
+    <div class="numbers-slide">
+      <h2 id="numbers-title" class="numbers-intro">Five years of software that had to work.<br /><span>Here's what that adds up to.</span></h2>
+      <dl class="stat-grid">
+        {
+          stats.map((s, i) => (
+            <div class="stat">
+              <dt class="stat-label">
+                {s.label}
+                <sup><a id={`fnref-${i + 1}`} href={`#fn-${i + 1}`} class="fn-mark" aria-label={`Footnote ${i + 1}`}>{i + 1}</a></sup>
+              </dt>
+              <dd class="stat-value">{s.value}</dd>
+            </div>
+          ))
+        }
+      </dl>
+    </div>
   </section>
   <div class="stage-fade" aria-hidden="true"></div>
 
@@ -586,11 +588,17 @@ const hobbies = offTheClock.slice(1);
   @keyframes cue-out { to { opacity: 0; } }
 
   /* ============================================================ 2 · numbers */
-  .numbers { padding-top: 18svh; }
+  /* One slide: the line, then all four figures at a glance. */
+  .numbers-slide {
+    min-height: 100svh;
+    display: grid;
+    align-content: center;
+    gap: clamp(3rem, 8svh, 5rem);
+    padding: 6rem 1.5rem;
+  }
   .numbers-intro {
     max-width: 52rem;
     margin-inline: auto;
-    padding-inline: 1.5rem;
     text-align: center;
     font-size: clamp(2rem, 5.2vw, 4rem);
     line-height: 1.05;
@@ -599,41 +607,48 @@ const hobbies = offTheClock.slice(1);
     color: var(--md-ref-paper-25);
     text-wrap: balance;
   }
-  .numbers-intro span { color: var(--md-ref-stone-500); }
+  .numbers-intro span { display: inline-block; color: var(--md-ref-stone-500); }
 
+  .stat-grid {
+    width: 100%;
+    max-width: 64rem;
+    margin: 0 auto;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 2.5rem 1.5rem;
+  }
+  @media (min-width: 768px) {
+    .stat-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  }
+  /* The label comes first in the markup (dt before dd); show the value on top. */
   .stat {
-    min-height: 100svh;
     display: grid;
-    place-items: center;
-    padding: 4rem 1.5rem;
-  }
-  .stat-inner {
-    display: grid;
+    align-content: start;
     justify-items: center;
+    gap: 0.5rem;
     text-align: center;
-    gap: 1rem;
   }
+  .stat-value { order: -1; }
   .stat-value {
-    font-size: clamp(5.5rem, 22vw, 17rem);
-    line-height: 0.85;
+    margin: 0;
+    font-size: clamp(2.25rem, 5vw, 3.5rem);
+    line-height: 1;
     font-weight: 700;
-    letter-spacing: -0.065em;
+    letter-spacing: -0.05em;
     font-variant-numeric: tabular-nums;
     background: linear-gradient(180deg, var(--md-ref-amber-200), var(--md-ref-amber-500) 55%, var(--md-ref-amber-600));
     -webkit-background-clip: text;
     background-clip: text;
     color: transparent;
-    /* The gradient only paints inside the box. Tight tracking pulls the box in
-       past the last glyph's edge, and the 0.85 line height cuts off descenders
-       (the y in "yrs"), so pad it out. The negative margin keeps the spacing. */
-    padding: 0 0.08em 0.22em;
-    margin-bottom: -0.14em;
+    /* The gradient only paints inside the box; pad past the last glyph and
+       the descender of the y in "yrs". */
+    padding: 0 0.08em 0.12em;
   }
   .stat-label {
-    max-width: 24rem;
-    font-size: clamp(1.125rem, 2.2vw, 1.5rem);
-    line-height: 1.35;
-    color: var(--md-ref-stone-300);
+    max-width: 14rem;
+    font-size: 0.9375rem;
+    line-height: 1.4;
+    color: var(--md-ref-stone-400);
     text-wrap: balance;
   }
   /* Footnote marks: small, but with a tappable box around the digit. */
@@ -641,7 +656,7 @@ const hobbies = offTheClock.slice(1);
     display: inline-block;
     padding: 0.35em 0.35em;
     margin-left: 0.05em;
-    font-size: 0.6em;
+    font-size: 0.75em;
     font-weight: 600;
     line-height: 1;
     color: var(--md-ref-stone-500);
@@ -659,26 +674,18 @@ const hobbies = offTheClock.slice(1);
 
   @media (prefers-reduced-motion: no-preference) {
     @supports (animation-timeline: view()) {
-      .numbers-intro {
+      .numbers-intro,
+      .stat-grid {
         animation: rise linear both;
         animation-timeline: view();
-        animation-range: entry 10% cover 40%;
+        animation-range: entry 10% cover 35%;
       }
-      .stat-inner {
-        animation: stat-moment linear both;
-        animation-timeline: view();
-        animation-range: cover 10% cover 90%;
-      }
+      .stat-grid { animation-range: entry 20% cover 45%; }
     }
   }
   @keyframes rise {
     from { opacity: 0; transform: translateY(6svh); }
     to { opacity: 1; transform: none; }
-  }
-  @keyframes stat-moment {
-    0% { opacity: 0; transform: translateY(10svh) scale(0.86); filter: blur(10px); }
-    35%, 65% { opacity: 1; transform: none; filter: none; }
-    100% { opacity: 0; transform: translateY(-8svh) scale(1.04); filter: blur(6px); }
   }
 
   /* ============================================================ 3 · Bindersnap */

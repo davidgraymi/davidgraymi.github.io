@@ -21,6 +21,12 @@ export default defineConfig({
   ],
   vite: {
     plugins: [tailwindcss()],
+    build: {
+      // Lightning CSS minifies for these. Without a Safari target it folds
+      // `animation-timeline` into the `animation` shorthand, which Safari
+      // rejects, so every scroll-driven animation silently stops there.
+      cssTarget: ['chrome111', 'edge111', 'firefox114', 'safari16.4', 'ios16.4'],
+    },
   },
   markdown: {
     processor: unified({
