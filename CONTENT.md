@@ -131,8 +131,10 @@ phone and a 1280×720 laptop; charts and other extras can sit below.
 2. Add an entry to `src/data/games.ts`: title, blurb, how-to-play text, what the
    difficulty changes (`levels`), who you're playing against, and the write-up it came from.
 3. Map its slug to the component in `src/pages/play/[game].astro`.
-4. `npm run build && npm run games:thumbnails` captures its card preview in
-   both themes into `src/assets/games/`. Commit those too.
+4. Add a scene to `scripts/game-scenes.mjs`: a few lines that play the game to a
+   moment worth a picture.
+5. `npm run build && npm run games:thumbnails -- <slug>` runs the scene and saves
+   the card preview in both themes to `src/assets/games/`. Commit those too.
 
 The same component can also sit inside a post or project write-up; link to the
 full-screen version under it with `[Play it full screen →](/play/<slug>)`.

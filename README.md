@@ -21,7 +21,7 @@ npm run dev      # http://localhost:4321
 | `npm run check` | Type-check content collections, props and links |
 | `npm run check:site` | After a build: internal links, `#anchors`, `security.txt` expiry, and the SEO basics Bing flags (`<title>` ≤ 70 chars, one `<h1>`, alt text on every image) |
 | `npm run resume:pdf` | After a build: print `/resume` to `public/files/David-Gray-Resume.pdf` |
-| `npm run games:thumbnails` | After a build: capture the `/play` card previews into `src/assets/games/` |
+| `npm run games:thumbnails` | After a build: play each game to a good moment and capture its `/play` card preview into `src/assets/games/` (add `-- <slug>` for just one) |
 
 ## Adding content
 
