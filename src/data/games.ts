@@ -30,7 +30,7 @@ export interface Game {
 export const groups = {
   model: {
     title: 'Play against the model',
-    lead: 'Each of these runs a real model or solver from one of my projects, in your browser, and shows its working.',
+    lead: 'Each of these runs a real model or solver in your browser and shows its working. Several come from my projects.',
   },
   quick: {
     title: 'Quick games',
@@ -158,6 +158,21 @@ export const games: Game[] = [
     length: '1 min',
     opponent: 'Gravity',
     group: 'quick',
+    width: 'md',
+  },
+  {
+    slug: 'reversi',
+    title: 'Reversi',
+    blurb: 'Trap discs to turn them over. The bot tells you how it rates every move you could make, and you can still lose.',
+    howTo: [
+      'Place a disc so that a straight line of the bot\'s discs is trapped between it and another of yours, in any of eight directions. Everything trapped turns over. Most discs at the end wins.',
+      'Shaded squares are your legal moves. Point at one, or tap it once, to see what it would turn over; click or tap again to play. If you have no legal move, your turn is skipped.',
+      'The number on a square is the final margin the bot expects if you play there. Early on, taking a lot of discs is usually bad. Corners can never be turned back.',
+    ],
+    controls: 'Mouse, touch or keyboard',
+    length: '5–10 min',
+    opponent: 'Pattern evaluation',
+    group: 'model',
     width: 'md',
   },
 ];
