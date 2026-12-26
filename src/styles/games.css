@@ -67,10 +67,6 @@
     -webkit-backdrop-filter: saturate(180%) blur(20px);
     backdrop-filter: saturate(180%) blur(20px);
   }
-  /* Hairline between rows inside a card. */
-  .g-sep > * + * {
-    border-top: 0.5px solid var(--g-hair);
-  }
 
   /* ---- type ---- */
   .g-title {

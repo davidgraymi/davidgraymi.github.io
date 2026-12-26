@@ -3,7 +3,6 @@ import type { GetStaticPaths } from 'astro';
 import Play from '~/layouts/Play.astro';
 import { games, type Game } from '~/data/games';
 import { site } from '~/site.config';
-import BotOrHuman from '~/components/games/BotOrHuman.astro';
 import DrawADigit from '~/components/games/DrawADigit.astro';
 import FourInARow from '~/components/games/FourInARow.astro';
 import IsItPoisonous from '~/components/games/IsItPoisonous.astro';
@@ -21,7 +20,6 @@ const components = {
   'is-it-poisonous': IsItPoisonous,
   'route-the-robots': RouteTheRobots,
   wordlet: Wordlet,
-  'bot-or-human': BotOrHuman,
   reaction: ReactionTest,
   'lost-signal': LostSignal,
 };
