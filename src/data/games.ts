@@ -30,7 +30,7 @@ export interface Game {
 export const groups = {
   model: {
     title: 'Play against the model',
-    lead: 'Each of these runs a real model or solver from one of my projects, in your browser, and shows its working.',
+    lead: 'Each of these runs a real model or solver in your browser and shows its working. Several come from my projects.',
   },
   quick: {
     title: 'Quick games',
@@ -158,6 +158,21 @@ export const games: Game[] = [
     length: '1 min',
     opponent: 'Gravity',
     group: 'quick',
+    width: 'md',
+  },
+  {
+    slug: 'pong',
+    title: 'Pong',
+    blurb: 'First to seven against a 123-weight network. Pick how much training it has had, from none at all to all of it.',
+    howTo: [
+      'You are on the left. Steer with ↑ / ↓ (or W / S), move the mouse over the court, or drag a finger up and down it. First to seven wins.',
+      'Where the ball meets your paddle sets its angle, so aim with the edges. The network is quick to read the ball but its paddle has a speed limit, and a steep shot at the right moment beats it.',
+      'The four opponents are the same network at four points in one training run. Under the court you can watch its six inputs and the action it picks, 30 times a second.',
+    ],
+    controls: 'Mouse, touch or keyboard',
+    length: '2–4 min',
+    opponent: 'Policy network',
+    group: 'model',
     width: 'md',
   },
 ];
