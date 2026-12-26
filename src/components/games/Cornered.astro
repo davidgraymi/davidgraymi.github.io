@@ -1,0 +1,117 @@
+---
+/**
+ * "Cornered": collect every dot in a maze while a team of pursuers works
+ * together to shut you in. One comes for you, the rest head for your exits, and
+ * the LaCAM solver keeps their routes from colliding. Markup ships with the page;
+ * the code loads when the game nears the viewport, and planning runs in a Web
+ * Worker.
+ */
+const levels = [
+  { id: 'easy', label: 'Easy' },
+  { id: 'medium', label: 'Medium' },
+  { id: 'hard', label: 'Hard' },
+];
+---
+
+<section class="cn g-root not-prose my-12" data-cn aria-label="Cornered, a maze chase against a multi-agent planner">
+  <div class="cn-fit mx-auto">
+    <div class="flex items-center justify-between gap-3">
+      <div class="g-seg" role="group" aria-label="Difficulty">
+        {
+          levels.map((l) => (
+            <button type="button" class="g-seg-btn" data-cn-level={l.id} aria-pressed={l.id === 'medium' ? 'true' : 'false'}>
+              {l.label}
+            </button>
+          ))
+        }
+      </div>
+      <button type="button" class="g-btn g-btn-plain" data-cn-new>New game</button>
+    </div>
+
+    <div class="mt-5 px-1">
+      <dl class="flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+          <dt class="g-eyebrow">Lives</dt>
+          <dd class="cn-pips"><span class="sr-only" data-cn-lives>3</span>{[0, 1, 2].map(() => <i data-cn-pip data-on aria-hidden="true" />)}</dd>
+        </div>
+        <div class="flex items-center gap-2.5">
+          <dt class="g-eyebrow">Dots left</dt>
+          <dd class="g-num font-semibold" data-cn-left>63</dd>
+        </div>
+      </dl>
+      <div class="cn-share mt-3" aria-hidden="true"><span data-cn-bar></span></div>
+    </div>
+
+    <div class="g-tray relative mt-4 overflow-hidden p-2.5 sm:p-3">
+      <div class="g-well rounded-[1.2rem]">
+        <canvas class="cn-canvas block aspect-square w-full" data-cn-canvas role="img" aria-label="The maze"></canvas>
+      </div>
+      <div class="g-veil absolute inset-0 z-10 flex flex-col items-center justify-center gap-5 p-6 text-center" data-cn-veil>
+        <p class="g-title" data-cn-message>Loading the maze…</p>
+        <button type="button" class="g-btn" data-cn-start disabled>Start</button>
+        <noscript><p class="g-note">The game needs JavaScript.</p></noscript>
+      </div>
+    </div>
+
+    <div class="mt-4 flex min-h-13 items-center justify-between gap-3">
+      <p class="g-status min-w-0" data-cn-status aria-live="polite">Swipe, or use the arrow keys.</p>
+      <button type="button" class="g-btn g-btn-tonal g-btn-sm shrink-0" data-cn-pause disabled>Pause</button>
+    </div>
+    <label class="mx-auto mt-2 flex min-h-11 w-fit cursor-pointer items-center gap-2.5 text-[0.875rem] text-on-surface-variant">
+      <input type="checkbox" class="g-switch" data-cn-routes checked />
+      Show their planned routes
+    </label>
+    <p class="g-spec mt-2"><span>LaCAM solver</span><span>New plan every step</span></p>
+  </div>
+</section>
+
+<script>
+  document.querySelectorAll<HTMLElement>('[data-cn]').forEach((root) => {
+    const io = new IntersectionObserver(
+      (entries) => {
+        if (!entries.some((e) => e.isIntersecting)) return;
+        io.disconnect();
+        import('~/lib/games/cornered/game').then(({ mount }) => mount(root));
+      },
+      { rootMargin: '300px 0px' },
+    );
+    io.observe(root);
+  });
+</script>
+
+<style>
+  .cn-fit {
+    max-width: clamp(18rem, 100dvh - 26rem, 34rem);
+  }
+  .cn-canvas {
+    touch-action: none;
+  }
+  .cn-pips {
+    display: flex;
+    gap: 6px;
+  }
+  .cn-pips i {
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    background: var(--g-fill-strong);
+    transition: background-color 320ms var(--g-ease);
+  }
+  .cn-pips [data-on] {
+    background: var(--md-sys-color-on-surface);
+  }
+  .cn-share {
+    height: 5px;
+    border-radius: 999px;
+    background: var(--g-fill-strong);
+    overflow: hidden;
+  }
+  .cn-share span {
+    display: block;
+    width: 0;
+    height: 100%;
+    border-radius: 999px;
+    background: var(--md-sys-color-secondary);
+    transition: width 200ms var(--g-ease);
+  }
+</style>
