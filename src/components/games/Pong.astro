@@ -1,0 +1,140 @@
+---
+/**
+ * "Pong": a match against a small policy network, at any of four points in its
+ * training. Below the court is everything it sees and the action it picks, live.
+ * Markup ships with the page; the code and weights load when the game nears the
+ * viewport.
+ */
+import { ACTIONS, INPUTS } from '~/lib/games/pong/engine';
+const levels = [
+  { id: 'untrained', label: 'Untrained' },
+  { id: 'early', label: 'Early' },
+  { id: 'later', label: 'Later' },
+  { id: 'trained', label: 'Trained' },
+];
+const glyphs = ['↑', '·', '↓'];
+---
+
+<section class="pong g-root not-prose my-12" data-pong aria-label="Pong against a policy network">
+  <div class="mx-auto max-w-[38rem]">
+    <div class="flex items-center justify-between gap-2">
+      <div class="g-seg" role="group" aria-label="How much training the network has had">
+        {
+          levels.map((l) => (
+            <button type="button" class="g-seg-btn max-sm:px-2.5" data-pong-level={l.id} aria-pressed={l.id === 'trained' ? 'true' : 'false'}>
+              {l.label}
+            </button>
+          ))
+        }
+      </div>
+      <button type="button" class="g-btn g-btn-plain max-sm:text-[0.875rem]" data-pong-new>New game</button>
+    </div>
+
+    <dl class="mt-6 grid grid-cols-2 text-center">
+      <div class="flex flex-col-reverse">
+        <dt class="g-stat-label">You</dt>
+        <dd class="g-stat-value text-[2.25rem]" data-pong-score="left">0</dd>
+      </div>
+      <div class="flex flex-col-reverse">
+        <dt class="g-stat-label">Network</dt>
+        <dd class="g-stat-value text-[2.25rem] text-primary" data-pong-score="right">0</dd>
+      </div>
+    </dl>
+
+    <div class="g-tray relative mt-3 overflow-hidden p-2.5 sm:p-3.5">
+      <div class="g-well rounded-[1.1rem]">
+        <canvas class="pong-canvas block aspect-4/3 w-full" data-pong-canvas role="img" aria-label="The court. You are on the left, the network is on the right."></canvas>
+      </div>
+      <div class="g-veil absolute inset-0 z-10 flex flex-col items-center justify-center gap-5 p-6 text-center" data-pong-veil>
+        <p class="g-title" data-pong-message>Loading the network…</p>
+        <button type="button" class="g-btn" data-pong-start disabled>Start match</button>
+        <noscript><p class="g-note">The game needs JavaScript.</p></noscript>
+      </div>
+    </div>
+
+    <div class="mt-5 flex min-h-11 items-center justify-between gap-3">
+      <p class="g-status min-w-0" data-pong-status aria-live="polite"></p>
+      <button type="button" class="g-btn g-btn-tonal g-btn-sm shrink-0" data-pong-pause disabled>Pause</button>
+    </div>
+
+    <div class="g-card mt-4 grid gap-x-7 gap-y-4 p-4 sm:grid-cols-[1fr_auto] sm:items-center sm:p-5">
+      <dl class="grid grid-cols-2 gap-x-5 gap-y-3" aria-hidden="true">
+        {
+          INPUTS.map((name) => (
+            <div>
+              <dt class="text-[0.75rem] text-on-surface-variant">{name}</dt>
+              <dd class="pong-meter">
+                <span data-pong-input />
+              </dd>
+            </div>
+          ))
+        }
+      </dl>
+      <div class="flex justify-center gap-2 sm:flex-col" aria-hidden="true">
+        {
+          ACTIONS.map((a, i) => (
+            <span class="pong-action" data-pong-action>
+              <span class="w-3 text-center">{glyphs[i]}</span>
+              {a}
+            </span>
+          ))
+        }
+      </div>
+    </div>
+
+    <p class="g-spec mt-5"><span>6 inputs</span><span>123 weights</span><span>30 decisions a second</span></p>
+  </div>
+</section>
+
+<script>
+  document.querySelectorAll<HTMLElement>('[data-pong]').forEach((root) => {
+    const io = new IntersectionObserver(
+      (entries) => {
+        if (!entries.some((e) => e.isIntersecting)) return;
+        io.disconnect();
+        import('~/lib/games/pong/game').then(({ mount }) => mount(root));
+      },
+      { rootMargin: '300px 0px' },
+    );
+    io.observe(root);
+  });
+</script>
+
+<style>
+  .pong-canvas {
+    touch-action: none;
+    cursor: ns-resize;
+  }
+  /* Each input runs from -1 to 1, so its bar grows from the middle. */
+  .pong-meter {
+    position: relative;
+    height: 4px;
+    margin-top: 0.4rem;
+    border-radius: 999px;
+    background: var(--g-fill-strong);
+    overflow: hidden;
+  }
+  .pong-meter span {
+    position: absolute;
+    inset-block: 0;
+    left: 50%;
+    border-radius: inherit;
+    background: var(--md-sys-color-on-surface-variant);
+  }
+  .pong-action {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    min-width: 5rem;
+    padding: 0.3rem 0.8rem;
+    border-radius: 999px;
+    background: var(--g-fill);
+    font-size: 0.8125rem;
+    font-weight: 600;
+    color: var(--md-sys-color-on-surface-variant);
+  }
+  .pong-action[data-on] {
+    background: var(--md-sys-color-primary);
+    color: var(--md-sys-color-on-primary);
+  }
+</style>
