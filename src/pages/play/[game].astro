@@ -5,6 +5,7 @@ import { games, type Game } from '~/data/games';
 import { site } from '~/site.config';
 import AirHockey from '~/components/games/AirHockey.astro';
 import DrawADigit from '~/components/games/DrawADigit.astro';
+import Checkers from '~/components/games/Checkers.astro';
 import FourInARow from '~/components/games/FourInARow.astro';
 import IsItPoisonous from '~/components/games/IsItPoisonous.astro';
 import LostSignal from '~/components/games/LostSignal.astro';
@@ -21,6 +22,7 @@ const components = {
   'beat-the-bot': TetrisVsBot,
   'air-hockey': AirHockey,
   'draw-a-digit': DrawADigit,
+  checkers: Checkers,
   'four-in-a-row': FourInARow,
   'rock-paper-scissors': RockPaperScissors,
   'is-it-poisonous': IsItPoisonous,
