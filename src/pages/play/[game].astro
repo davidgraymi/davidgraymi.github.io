@@ -4,7 +4,9 @@ import Play from '~/layouts/Play.astro';
 import { games, type Game } from '~/data/games';
 import Reversi from '~/components/games/Reversi.astro';
 import { site } from '~/site.config';
+import AirHockey from '~/components/games/AirHockey.astro';
 import DrawADigit from '~/components/games/DrawADigit.astro';
+import Checkers from '~/components/games/Checkers.astro';
 import FourInARow from '~/components/games/FourInARow.astro';
 import IsItPoisonous from '~/components/games/IsItPoisonous.astro';
 import LostSignal from '~/components/games/LostSignal.astro';
@@ -18,7 +20,9 @@ import Wordlet from '~/components/games/Wordlet.astro';
 /** Slug -> component. Every entry in src/data/games.ts needs one, or the build fails. */
 const components = {
   'beat-the-bot': TetrisVsBot,
+  'air-hockey': AirHockey,
   'draw-a-digit': DrawADigit,
+  checkers: Checkers,
   'four-in-a-row': FourInARow,
   reversi: Reversi,
   'rock-paper-scissors': RockPaperScissors,

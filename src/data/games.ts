@@ -101,6 +101,21 @@ export const games: Game[] = [
     width: 'lg',
   },
   {
+    slug: 'air-hockey',
+    title: 'Air hockey',
+    blurb: 'First to seven against an agent that learned the game in the same physics your browser is about to run.',
+    howTo: [
+      'You defend the bottom. Move the mouse over the table, drag a finger anywhere on it, or use the arrow keys (or WASD). First to seven wins.',
+      'The dashed line is where the agent expects the puck to cross its goal line, bounces included. It is one of ten numbers the network sees; change the angle late and the forecast is wrong.',
+      'Its mallet has a top speed and yours is faster. A puck left on one side for seven seconds goes to the other player.',
+    ],
+    controls: 'Mouse, touch or keyboard',
+    length: '3 min',
+    opponent: 'RL agent',
+    group: 'model',
+    width: 'md',
+  },
+  {
     slug: 'draw-a-digit',
     title: 'Draw a digit',
     blurb: 'Draw 0–9 and watch a weighted KNN classifier find its nearest MNIST neighbours as you go.',
@@ -114,6 +129,21 @@ export const games: Game[] = [
     group: 'model',
     story: { label: 'Handwritten digit recognition with weighted KNN', href: '/work/knn-digits' },
     width: 'lg',
+  },
+  {
+    slug: 'checkers',
+    title: 'Checkers',
+    blurb: 'Checkers against a bot that worked out what a good position looks like by playing itself 20,000 times.',
+    howTo: [
+      'You play from the bottom and move first. Pick a ringed piece, then one of the dotted squares. With a keyboard, use the arrow keys and Enter.',
+      'Captures are forced, and a capture that can continue has to. A man that reaches the far row becomes a king and can move backwards.',
+      'The bar is how likely the bot thinks it is to win, and the line under it is what it expects next, in standard square numbers. Difficulty sets how many moves ahead it looks.',
+    ],
+    controls: 'Mouse, touch or keyboard',
+    length: '5–10 min',
+    opponent: 'Learned evaluation',
+    group: 'model',
+    width: 'md',
   },
   {
     slug: 'is-it-poisonous',
