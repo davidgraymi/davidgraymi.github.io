@@ -116,6 +116,21 @@ export const games: Game[] = [
     width: 'lg',
   },
   {
+    slug: 'checkers',
+    title: 'Checkers',
+    blurb: 'Checkers against a bot that worked out what a good position looks like by playing itself 20,000 times.',
+    howTo: [
+      'You play from the bottom and move first. Pick a ringed piece, then one of the dotted squares. With a keyboard, use the arrow keys and Enter.',
+      'Captures are forced, and a capture that can continue has to. A man that reaches the far row becomes a king and can move backwards.',
+      'The bar is how likely the bot thinks it is to win, and the line under it is what it expects next, in standard square numbers. Difficulty sets how many moves ahead it looks.',
+    ],
+    controls: 'Mouse, touch or keyboard',
+    length: '5–10 min',
+    opponent: 'Learned evaluation',
+    group: 'model',
+    width: 'md',
+  },
+  {
     slug: 'is-it-poisonous',
     title: 'Is it poisonous?',
     blurb: 'A real mushroom from the UCI dataset. Make your call, then watch an ID3 decision tree make its own.',
