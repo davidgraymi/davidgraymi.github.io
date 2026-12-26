@@ -6,7 +6,6 @@
  * To add a game: write the component in src/components/games/, add an entry
  * here, and map its slug in src/pages/play/[game].astro.
  */
-import { rounds } from './bot-or-human';
 
 export interface Game {
   slug: string;
@@ -132,20 +131,6 @@ export const games: Game[] = [
     group: 'quick',
     story: { label: 'Wordlet', href: '/work/wordlet' },
     width: 'sm',
-  },
-  {
-    slug: 'bot-or-human',
-    title: 'Bot or human?',
-    blurb: `${rounds.length} rounds. One line from a public-domain classic, one written by a language model. Spot the bot.`,
-    howTo: [
-      `Each of the ${rounds.length} rounds pairs a line from a public-domain poem, novel or proverb with an imitation written by a language model.`,
-      'Pick the one the bot wrote (click it, or press 1 / 2 or ← / →), then see what gave it away.',
-    ],
-    controls: 'Mouse, touch or keyboard',
-    length: '3 min',
-    opponent: 'Language model',
-    group: 'quick',
-    width: 'xl',
   },
   {
     slug: 'reaction',
