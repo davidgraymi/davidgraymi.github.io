@@ -1,9 +1,10 @@
 name: Validate
 
+# Not on push as well: a branch with an open PR would run everything twice.
+# To check a branch without a PR, start the workflow by hand.
 on:
   pull_request:
-  push:
-    branches-ignore: [master]
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -16,6 +17,8 @@ jobs:
   validate:
     name: Check and build
     runs-on: ubuntu-latest
+    outputs:
+      playwright: ${{ steps.playwright.outputs.version }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -28,6 +31,10 @@ jobs:
 
       - name: Install dependencies
         run: npm ci
+
+      - name: Read the locked Playwright version
+        id: playwright
+        run: echo "version=$(node -p "require('playwright-core/package.json').version")" >> "$GITHUB_OUTPUT"
 
       - name: Check site
         run: npm run check
@@ -63,6 +70,10 @@ jobs:
     name: Every page in ${{ matrix.browser }}
     needs: validate
     runs-on: ubuntu-latest
+    # The image has the browsers and their system packages, so nothing comes from
+    # apt. Its tag must match playwright-core, so it follows package-lock.json.
+    container:
+      image: mcr.microsoft.com/playwright:v${{ needs.validate.outputs.playwright }}-noble
     strategy:
       fail-fast: false
       matrix:
@@ -86,11 +97,10 @@ jobs:
           name: dist
           path: dist
 
-      - name: Install ${{ matrix.browser }}
-        run: npx playwright-core install --with-deps ${{ matrix.browser }}
-
       - name: Load every page at desktop and phone sizes
         run: npm run check:browsers -- ${{ matrix.browser }}
+        env:
+          HOME: /root # Firefox won't start when the home folder belongs to another user.
 
       - name: Upload screenshots
         if: always()
