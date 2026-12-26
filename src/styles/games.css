@@ -481,3 +481,129 @@
 .g-root.g-root li + li {
   margin-top: 0;
 }
+
+/* ---- The player on a laptop: the board takes the height, everything else the sides ----
+
+   A game marks its parts once: .g-frame around it, .g-lead (bar and score),
+   .g-main (the board) and .g-tail (status and options). Stacked, they are plain
+   blocks. On a wide screen in the player they become three columns with the board
+   in the middle.
+
+   .g-frame-duo   two boards: yours to play on is .g-main, the other is .g-aside on
+                  the right, and lead and tail share the left.
+   .g-frame-solo  one rail on the right, for a wide board or a wide keyboard.
+
+   --g-ratio  width of .g-main over its height (1 is square)
+   --g-extra  height inside .g-main that isn't the board
+   --g-rail   width of the rail in a solo frame
+
+   The query is repeated in the games that need a rule of their own. Keep them the same.
+   Unlayered, and doubled up, so it beats each game's own stacked width. */
+@media (min-width: 1100px) and (min-aspect-ratio: 5/4) {
+  .play-game.play-game {
+    max-width: none;
+  }
+  .play-game .g-frame.g-frame.g-frame {
+    /* The screen less the toolbar and the stage's padding. */
+    --g-room: max(20rem, min(100dvh - 6.5rem, 62rem));
+    --g-size: min((var(--g-room) - var(--g-extra, 0rem)) * var(--g-ratio, 1), 100vw - 39rem);
+    display: grid;
+    grid-template-columns: minmax(0, 20rem) var(--g-size) minmax(0, 20rem);
+    grid-template-rows: 1fr auto auto 1fr;
+    column-gap: 2rem;
+    justify-content: center;
+    align-items: center;
+    max-width: none;
+  }
+  .play-game .g-frame > * {
+    min-width: 0;
+  }
+  .play-game .g-frame :is(.g-lead, .g-main, .g-aside, .g-tail) {
+    grid-row: 1 / -1;
+    width: 100%;
+    max-width: none;
+    margin-block: 0;
+  }
+  .play-game .g-frame .g-lead {
+    grid-column: 1;
+  }
+  .play-game .g-frame .g-main {
+    grid-column: 2;
+  }
+  .play-game .g-frame :is(.g-aside, .g-tail) {
+    grid-column: 3;
+  }
+  .play-game .g-frame :is(.g-lead, .g-tail) > :first-child {
+    margin-top: 0;
+  }
+
+  .play-game .g-frame-duo .g-lead {
+    grid-row: 2;
+  }
+  .play-game .g-frame-duo .g-tail {
+    grid-column: 1;
+    grid-row: 3;
+    margin-top: 1.5rem;
+  }
+
+  .play-game .g-frame.g-frame-solo.g-frame-solo {
+    --g-size: min((var(--g-room) - var(--g-extra, 0rem)) * var(--g-ratio, 1), 100vw - 5rem - var(--g-rail, 17rem));
+    grid-template-columns: var(--g-size) minmax(0, var(--g-rail, 17rem));
+  }
+  .play-game .g-frame-solo .g-main {
+    grid-column: 1;
+  }
+  .play-game .g-frame-solo :is(.g-lead, .g-tail) {
+    grid-column: 2;
+    grid-row: 2;
+  }
+  .play-game .g-frame-solo .g-tail {
+    grid-row: 3;
+    margin-top: 1.5rem;
+  }
+
+  /* In a rail, things stack and read from the left. */
+  .play-game .g-frame .g-bar {
+    width: 100%;
+    margin-inline: 0;
+  }
+  .play-game .g-frame .g-bar:has(> .g-btn) {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .play-game .g-frame .g-bar:has(> .g-btn) .g-seg-btn {
+    flex: 1;
+    padding-inline: 0.5rem;
+  }
+  .play-game .g-frame .g-bar > .g-btn {
+    background: var(--g-fill);
+    color: var(--md-sys-color-on-surface);
+  }
+  .play-game .g-frame .g-bar > .g-btn:hover {
+    background: var(--g-fill-strong);
+    text-decoration: none;
+  }
+  .play-game .g-frame .g-lead > .g-bar + * {
+    margin-top: 1.75rem;
+  }
+  .play-game .g-tail .g-status {
+    min-height: 3.2rem;
+    text-align: left;
+  }
+  .play-game .g-tail > label {
+    width: auto;
+    margin-inline: 0;
+  }
+  .play-game .g-tail > .g-foot {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .play-game .g-tail > .g-spec {
+    flex-direction: column;
+    gap: 0.15rem;
+    margin-top: 1.25rem;
+  }
+  .play-game .g-tail > .g-spec > * + *::before {
+    content: none;
+  }
+}

@@ -35,79 +35,86 @@ const sides = [
     </symbol>
   </svg>
 
-  <div class="mx-auto max-w-[34rem]">
-    <GameBar />
-    <p class="g-note mt-3 text-center">What it expected you to throw</p>
-
-    <!-- What it expected, right above the throw it's about. Text, so nobody misses it. -->
-    <div class="rps-bars">
-      {
-        throws.map((t) => (
-          <div class="rps-bar-slot">
-            <span class="rps-pct">
-              <span class="sr-only">{t.name}: </span>
-              <span data-rps-pct />
-            </span>
-            <span class="rps-bar" data-rps-bar aria-hidden="true" />
-          </div>
-        ))
-      }
+  <div class="g-frame mx-auto max-w-[34rem]" style="--g-ratio: 1.05">
+    <div class="g-lead">
+      <GameBar />
     </div>
 
-    <div class="g-tray mt-2.5 grid gap-3 p-3 sm:gap-4 sm:p-4">
-      <div class="grid grid-cols-3 gap-2.5 sm:gap-3">
+    <div class="g-main">
+      <p class="g-note mt-3 text-center">What it expected you to throw</p>
+
+      <!-- What it expected, right above the throw it's about. Text, so nobody misses it. -->
+      <div class="rps-bars">
         {
           throws.map((t) => (
-            <button type="button" class="rps-throw g-key" data-rps-throw aria-keyshortcuts={t.key} disabled>
-              <svg class="rps-icon" aria-hidden="true">
-                <use href={`#rps-${t.name.toLowerCase()}`} />
-              </svg>
-              <span class="flex items-center gap-1.5 text-[0.875rem]">
-                {t.name}
-                <kbd class="g-kbd pointer-coarse:hidden">{t.key}</kbd>
+            <div class="rps-bar-slot">
+              <span class="rps-pct">
+                <span class="sr-only">{t.name}: </span>
+                <span data-rps-pct />
               </span>
-            </button>
-          ))
-        }
-      </div>
-      <div class="grid grid-cols-2 gap-2.5 sm:gap-3">
-        {
-          sides.map((s) => (
-            <div class="g-well rps-hand" data-rps-hand={s.id} data-hand="hidden">
-              <span class="rps-side">{s.label}</span>
-              {throws.map((t) => (
-                <svg class="rps-icon" data-icon={t.name.toLowerCase()} aria-hidden="true">
-                  <use href={`#rps-${t.name.toLowerCase()}`} />
-                </svg>
-              ))}
-              <span class="rps-hidden">{s.id === 'bot' ? 'Locked in' : 'Your throw'}</span>
+              <span class="rps-bar" data-rps-bar aria-hidden="true" />
             </div>
           ))
         }
       </div>
-    </div>
 
-    <p class="rps-status g-status mt-4 text-center" data-rps-status aria-live="polite">Loading…</p>
-
-    <dl class="g-stats mt-4">
-      <div class="flex flex-col-reverse"><dt class="g-stat-label">You</dt><dd class="g-stat-value" data-rps-stat="you">0</dd></div>
-      <div class="flex flex-col-reverse"><dt class="g-stat-label">Ties</dt><dd class="g-stat-value" data-rps-stat="tie">0</dd></div>
-      <div class="flex flex-col-reverse"><dt class="g-stat-label">Model</dt><dd class="g-stat-value" data-rps-stat="bot">0</dd></div>
-      <div class="flex flex-col-reverse"><dt class="g-stat-label">Its win rate</dt><dd class="g-stat-value text-primary" data-rps-stat="rate">—</dd></div>
-    </dl>
-
-    <div class="g-card mt-5 px-4 pt-3.5 pb-4">
-      <div class="flex items-center justify-between gap-3">
-        <p class="g-eyebrow">Its win rate, round by round</p>
-        <p class="g-note flex items-center gap-2"><span class="rps-dash" aria-hidden="true"></span>1 in 3 is luck</p>
+      <div class="rps-tray g-tray mt-2.5 grid gap-3 p-3 sm:gap-4 sm:p-4">
+        <div class="grid grid-cols-3 gap-2.5 sm:gap-3">
+          {
+            throws.map((t) => (
+              <button type="button" class="rps-throw g-key" data-rps-throw aria-keyshortcuts={t.key} disabled>
+                <svg class="rps-icon" aria-hidden="true">
+                  <use href={`#rps-${t.name.toLowerCase()}`} />
+                </svg>
+                <span class="flex items-center gap-1.5 text-[0.875rem]">
+                  {t.name}
+                  <kbd class="g-kbd pointer-coarse:hidden">{t.key}</kbd>
+                </span>
+              </button>
+            ))
+          }
+        </div>
+        <div class="grid grid-cols-2 gap-2.5 sm:gap-3">
+          {
+            sides.map((s) => (
+              <div class="g-well rps-hand" data-rps-hand={s.id} data-hand="hidden">
+                <span class="rps-side">{s.label}</span>
+                {throws.map((t) => (
+                  <svg class="rps-icon" data-icon={t.name.toLowerCase()} aria-hidden="true">
+                    <use href={`#rps-${t.name.toLowerCase()}`} />
+                  </svg>
+                ))}
+                <span class="rps-hidden">{s.id === 'bot' ? 'Locked in' : 'Your throw'}</span>
+              </div>
+            ))
+          }
+        </div>
       </div>
-      <svg class="rps-chart mt-3" viewBox="0 0 300 72" preserveAspectRatio="none" role="img" aria-label="The model's win rate over time, against the one in three expected by chance">
-        <line x1="0" x2="300" y1="48" y2="48" class="rps-chance"></line>
-        <polyline class="rps-line" data-rps-line points=""></polyline>
-      </svg>
     </div>
 
-    <p class="g-spec mt-5"><span>Starts from zero</span><span>Learns live</span><span>Stays in this browser</span></p>
+    <div class="g-tail">
+      <p class="rps-status g-status mt-4 text-center" data-rps-status aria-live="polite">Loading…</p>
+
+      <dl class="rps-stats g-stats mt-4">
+        <div class="flex flex-col-reverse"><dt class="g-stat-label">You</dt><dd class="g-stat-value" data-rps-stat="you">0</dd></div>
+        <div class="flex flex-col-reverse"><dt class="g-stat-label">Ties</dt><dd class="g-stat-value" data-rps-stat="tie">0</dd></div>
+        <div class="flex flex-col-reverse"><dt class="g-stat-label">Model</dt><dd class="g-stat-value" data-rps-stat="bot">0</dd></div>
+        <div class="flex flex-col-reverse"><dt class="g-stat-label">Its win rate</dt><dd class="g-stat-value text-primary" data-rps-stat="rate">—</dd></div>
+      </dl>
+
+      <div class="g-card mt-5 px-4 pt-3.5 pb-4">
+        <div class="flex items-center justify-between gap-3">
+          <p class="g-eyebrow">Its win rate, round by round</p>
+          <p class="g-note flex items-center gap-2"><span class="rps-dash" aria-hidden="true"></span>1 in 3 is luck</p>
+        </div>
+        <svg class="rps-chart mt-3" viewBox="0 0 300 72" preserveAspectRatio="none" role="img" aria-label="The model's win rate over time, against the one in three expected by chance">
+          <line x1="0" x2="300" y1="48" y2="48" class="rps-chance"></line>
+          <polyline class="rps-line" data-rps-line points=""></polyline>
+        </svg>
+      </div>
+
+      <p class="g-spec mt-5"><span>Starts from zero</span><span>Learns live</span><span>Stays in this browser</span></p>
+    </div>
   </div>
 </section>
 
@@ -268,6 +275,29 @@ const sides = [
   @media (prefers-reduced-motion: reduce) {
     .rps-hand.is-in .rps-icon {
       animation: none;
+    }
+  }
+  /* The player on a laptop (see games.css). */
+  @media (min-width: 1100px) and (min-aspect-ratio: 5/4) {
+    :global(.play-game) .rps-tray {
+      grid-template-rows: 3fr 4fr;
+      height: calc(var(--g-room) - 7rem);
+    }
+    :global(.play-game) :is(.rps-throw, .rps-hand) {
+      height: auto;
+    }
+    :global(.play-game) .rps-throw .rps-icon {
+      width: 4.5rem;
+      height: 4.5rem;
+    }
+    :global(.play-game) .rps-hand .rps-icon {
+      width: 7rem;
+      height: 7rem;
+    }
+    :global(.play-game) .rps-stats {
+      grid-auto-flow: row;
+      grid-template-columns: 1fr 1fr;
+      gap: 1rem;
     }
   }
 </style>

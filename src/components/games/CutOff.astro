@@ -9,24 +9,26 @@ import GameBar from './GameBar.astro';
 ---
 
 <section class="co g-root not-prose my-12" data-co aria-label="Cut off against a territory search">
-  <div class="co-fit mx-auto">
-    <GameBar />
+  <div class="co-fit g-frame mx-auto">
+    <div class="g-lead">
+      <GameBar />
 
-    <div class="mt-5 px-1">
-      <dl class="flex items-center justify-between">
-        <div class="flex items-center gap-2.5">
-          <dt class="g-eyebrow">You</dt>
-          <dd class="co-pips"><span class="sr-only" data-co-score="you">0</span>{[0, 1, 2].map(() => <i data-co-pip="you" aria-hidden="true" />)}</dd>
-        </div>
-        <div class="flex flex-row-reverse items-center gap-2.5">
-          <dt class="g-eyebrow">Bot</dt>
-          <dd class="co-pips co-bot"><span class="sr-only" data-co-score="bot">0</span>{[0, 1, 2].map(() => <i data-co-pip="bot" aria-hidden="true" />)}</dd>
-        </div>
-      </dl>
-      <div class="co-share mt-3" aria-hidden="true"><span data-co-bar></span></div>
+      <div class="mt-5 px-1">
+        <dl class="flex items-center justify-between">
+          <div class="flex items-center gap-2.5">
+            <dt class="g-eyebrow">You</dt>
+            <dd class="co-pips"><span class="sr-only" data-co-score="you">0</span>{[0, 1, 2].map(() => <i data-co-pip="you" aria-hidden="true" />)}</dd>
+          </div>
+          <div class="flex flex-row-reverse items-center gap-2.5">
+            <dt class="g-eyebrow">Bot</dt>
+            <dd class="co-pips co-bot"><span class="sr-only" data-co-score="bot">0</span>{[0, 1, 2].map(() => <i data-co-pip="bot" aria-hidden="true" />)}</dd>
+          </div>
+        </dl>
+        <div class="co-share mt-3" aria-hidden="true"><span data-co-bar></span></div>
+      </div>
     </div>
 
-    <div class="g-tray relative mt-4 overflow-hidden p-2.5 sm:p-3">
+    <div class="g-main g-tray relative mt-4 overflow-hidden p-2.5 sm:p-3">
       <div class="g-well rounded-[1.2rem]">
         <canvas class="co-canvas block aspect-square w-full" data-co-canvas role="img" aria-label="The board. You start on the left."></canvas>
       </div>
@@ -37,15 +39,17 @@ import GameBar from './GameBar.astro';
       </div>
     </div>
 
-    <div class="mt-4 flex min-h-11 items-center justify-between gap-3">
-      <p class="g-status min-w-0" data-co-status aria-live="polite">Swipe, or use the arrow keys.</p>
-      <button type="button" class="g-btn g-btn-tonal g-btn-sm shrink-0" data-co-pause disabled>Pause</button>
+    <div class="g-tail">
+      <div class="g-foot mt-4 flex min-h-11 items-center justify-between gap-3">
+        <p class="g-status min-w-0" data-co-status aria-live="polite">Swipe, or use the arrow keys.</p>
+        <button type="button" class="g-btn g-btn-tonal g-btn-sm shrink-0" data-co-pause disabled>Pause</button>
+      </div>
+      <label class="mx-auto mt-2 flex min-h-11 w-fit cursor-pointer items-center gap-2.5 text-[0.875rem] text-on-surface-variant">
+        <input type="checkbox" class="g-switch" data-co-overlay checked />
+        Show who gets to each square first
+      </label>
+      <p class="g-spec mt-2"><span>First to 3</span><span>Up to 35 ms a turn</span></p>
     </div>
-    <label class="mx-auto mt-2 flex min-h-11 w-fit cursor-pointer items-center gap-2.5 text-[0.875rem] text-on-surface-variant">
-      <input type="checkbox" class="g-switch" data-co-overlay checked />
-      Show who gets to each square first
-    </label>
-    <p class="g-spec mt-2"><span>First to 3</span><span>Up to 35 ms a turn</span></p>
   </div>
 </section>
 

@@ -244,7 +244,7 @@ export const games: Game[] = [
     howTo: [
       'Steer with the arrow keys or WASD, or swipe on the board. Space pauses. Both snakes move at the same moment and chase the same food.',
       'Hit a wall, yourself or the other snake and you lose the round. Head-on, the longer snake wins. Eat 12 and you win outright.',
-      'The bars over the board are how likely the agent thinks it is to win after each move it could make. Cut off its space and watch them fall.',
+      'The bars by the score are how likely the agent thinks it is to win after each move it could make. Cut off its space and watch them fall.',
     ],
     levels: 'How fast the snakes move. On Easy the agent also stops looking a move ahead.',
     controls: 'Keyboard or swipe',
@@ -275,7 +275,7 @@ export const games: Game[] = [
     howTo: [
       'Your line grows on its own and you steer it. Run into a wall, your own line or the bot\'s and you lose the round. If you both crash at once, nobody scores. First to three rounds wins.',
       'Swipe on the board, or use the arrow keys or WASD. Space pauses.',
-      'The tint shows which squares each of you would reach first. The bot looks a few turns ahead for the move that leaves it the most. The bar above the board is the same count.',
+      'The tint shows which squares each of you would reach first. The bot looks a few turns ahead for the move that leaves it the most. The bar under the score is the same count.',
     ],
     levels: "How many turns ahead the bot looks. On Easy it doesn't.",
     controls: 'Swipe or arrow keys',

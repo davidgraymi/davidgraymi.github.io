@@ -12,23 +12,25 @@ const cells = Array.from({ length: 16 }, (_, i) => i);
 ---
 
 <section class="tr g-root not-prose my-12" data-tr aria-label="2048 race against an expectimax search">
-  <div class="tr-fit mx-auto">
-    <GameBar />
+  <div class="tr-fit g-frame g-frame-duo mx-auto">
+    <div class="g-lead">
+      <GameBar />
 
-    <dl class="g-stats mt-3">
-      <div class="flex flex-col-reverse"><dt class="g-stat-label">You</dt><dd class="g-stat-value" data-tr-score="you">0</dd></div>
-      <div class="flex flex-col-reverse"><dt class="g-stat-label">Moves left</dt><dd class="g-stat-value" data-tr-left>200</dd></div>
-      <div class="flex flex-col-reverse"><dt class="g-stat-label">Bot</dt><dd class="g-stat-value text-primary" data-tr-score="bot">0</dd></div>
-    </dl>
+      <dl class="g-stats mt-3">
+        <div class="flex flex-col-reverse"><dt class="g-stat-label">You</dt><dd class="g-stat-value" data-tr-score="you">0</dd></div>
+        <div class="flex flex-col-reverse"><dt class="g-stat-label">Moves left</dt><dd class="g-stat-value" data-tr-left>200</dd></div>
+        <div class="flex flex-col-reverse"><dt class="g-stat-label">Bot</dt><dd class="g-stat-value text-primary" data-tr-score="bot">0</dd></div>
+      </dl>
+    </div>
 
     <div class="tr-boards mt-3">
-      <div class="tr-yours g-tray p-2.5 sm:p-3" data-tr-pad>
+      <div class="tr-yours g-main g-tray p-2.5 sm:p-3" data-tr-pad>
         <div class="tr-board" data-tr-board="you" role="img" aria-label="Your board">
           {cells.map(() => <i class="tr-cell" />)}
           <div class="tr-tiles" data-tr-tiles="you"></div>
         </div>
       </div>
-      <div class="tr-its">
+      <div class="tr-its g-aside">
         <div class="g-tray p-2.5 sm:p-3">
           <div class="tr-board tr-bot" data-tr-board="bot" role="img" aria-label="The bot's board">
             {cells.map(() => <i class="tr-cell" />)}
@@ -42,8 +44,10 @@ const cells = Array.from({ length: 16 }, (_, i) => i);
       </div>
     </div>
 
-    <p class="g-status mt-3 min-h-13 text-center" data-tr-status aria-live="polite">Loading the bot…</p>
-    <p class="g-spec mt-3"><span>Same tiles, same order</span><span>It can't see ahead</span></p>
+    <div class="g-tail">
+      <p class="g-status mt-3 min-h-13 text-center" data-tr-status aria-live="polite">Loading the bot…</p>
+      <p class="g-spec mt-3"><span>Same tiles, same order</span><span>It can't see ahead</span></p>
+    </div>
   </div>
 </section>
 
@@ -222,6 +226,24 @@ const cells = Array.from({ length: 16 }, (_, i) => i);
     .tr-rate {
       grid-template-columns: 1fr;
       gap: 0.3rem;
+    }
+  }
+  /* The player on a laptop (see games.css): your board fills the height, its board is in the rail. */
+  @media (min-width: 1100px) and (min-aspect-ratio: 5/4) {
+    .play-game .tr-boards {
+      display: contents;
+    }
+    .play-game .tr-rates {
+      grid-template-columns: 1fr;
+      gap: 0.35rem;
+      margin-top: 1.25rem;
+    }
+    .play-game .tr-rates .g-eyebrow {
+      display: block;
+    }
+    .play-game .tr-rate {
+      grid-template-columns: 3rem 1fr;
+      gap: 0;
     }
   }
 </style>

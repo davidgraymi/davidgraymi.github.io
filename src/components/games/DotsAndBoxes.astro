@@ -18,18 +18,20 @@ const at = (p: { x: number; y: number }) => `--x:${p.x};--y:${p.y}`;
 ---
 
 <section class="db g-root not-prose my-12" data-db aria-label="Dots and boxes against a chain-counting search">
-  <div class="db-fit mx-auto">
-    <GameBar />
+  <div class="db-fit g-frame mx-auto">
+    <div class="g-lead">
+      <GameBar />
 
-    <div class="mt-6 px-1">
-      <dl class="flex items-baseline justify-between">
-        <div class="flex items-baseline gap-2"><dt class="g-eyebrow">You</dt><dd class="g-stat-value" data-db-count="you">0</dd></div>
-        <div class="flex flex-row-reverse items-baseline gap-2"><dt class="g-eyebrow">Bot</dt><dd class="g-stat-value text-primary" data-db-count="bot">0</dd></div>
-      </dl>
-      <div class="db-share mt-2" aria-hidden="true"><span data-db-bar="you"></span><span data-db-bar="bot"></span></div>
+      <div class="mt-6 px-1">
+        <dl class="flex items-baseline justify-between">
+          <div class="flex items-baseline gap-2"><dt class="g-eyebrow">You</dt><dd class="g-stat-value" data-db-count="you">0</dd></div>
+          <div class="flex flex-row-reverse items-baseline gap-2"><dt class="g-eyebrow">Bot</dt><dd class="g-stat-value text-primary" data-db-count="bot">0</dd></div>
+        </dl>
+        <div class="db-share mt-2" aria-hidden="true"><span data-db-bar="you"></span><span data-db-bar="bot"></span></div>
+      </div>
     </div>
 
-    <div class="g-tray mt-4 p-2.5 sm:p-3">
+    <div class="g-main g-tray mt-4 p-2.5 sm:p-3">
       <div class="g-well db-well">
         <div class="db-board" role="group" aria-label="Board. Arrow keys move between lines, Enter draws.">
           {boxes.map((b) => <span class="db-box" data-db-box style={at(b)} aria-hidden="true" />)}
@@ -45,12 +47,14 @@ const at = (p: { x: number; y: number }) => `--x:${p.x};--y:${p.y}`;
       </div>
     </div>
 
-    <p class="g-status mt-6 min-h-13 text-center" data-db-status aria-live="polite">Loading the bot…</p>
-    <label class="mx-auto mt-1 flex min-h-11 w-fit cursor-pointer items-center gap-2.5 text-[0.875rem] text-on-surface-variant">
-      <input type="checkbox" class="g-switch" data-db-chains />
-      Show the chains it counts
-    </label>
-    <p class="g-spec mt-3"><span>Samples the opening</span><span>Solves the rest</span></p>
+    <div class="g-tail">
+      <p class="g-status mt-6 min-h-13 text-center" data-db-status aria-live="polite">Loading the bot…</p>
+      <label class="mx-auto mt-1 flex min-h-11 w-fit cursor-pointer items-center gap-2.5 text-[0.875rem] text-on-surface-variant">
+        <input type="checkbox" class="g-switch" data-db-chains />
+        Show the chains it counts
+      </label>
+      <p class="g-spec mt-3"><span>Samples the opening</span><span>Solves the rest</span></p>
+    </div>
   </div>
 </section>
 
@@ -94,8 +98,10 @@ const at = (p: { x: number; y: number }) => `--x:${p.x};--y:${p.y}`;
   }
   .db-board {
     --step: 25%;
+    --line: clamp(7px, 1.7cqw, 13px);
     position: relative;
     aspect-ratio: 1;
+    container-type: inline-size;
   }
   .db-board > * {
     position: absolute;
@@ -117,7 +123,7 @@ const at = (p: { x: number; y: number }) => `--x:${p.x};--y:${p.y}`;
     outline: none;
   }
   .db-line span {
-    width: 7px;
+    width: var(--line);
     height: 78%;
     border-radius: 999px;
     background: transparent;
@@ -125,7 +131,7 @@ const at = (p: { x: number; y: number }) => `--x:${p.x};--y:${p.y}`;
   }
   .db-flat span {
     width: 78%;
-    height: 7px;
+    height: var(--line);
   }
   [data-mine] .db-line:not([data-by]) {
     cursor: pointer;
@@ -165,9 +171,10 @@ const at = (p: { x: number; y: number }) => `--x:${p.x};--y:${p.y}`;
     }
   }
   .db-dot {
-    width: 11px;
-    height: 11px;
-    margin: -5.5px 0 0 -5.5px;
+    --dot: calc(var(--line) + 4px);
+    width: var(--dot);
+    height: var(--dot);
+    margin: calc(var(--dot) / -2) 0 0 calc(var(--dot) / -2);
     border-radius: 50%;
     background: var(--md-sys-color-on-surface-variant);
     pointer-events: none;

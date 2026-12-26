@@ -128,6 +128,9 @@ demo is the same kind of component, but it lives in its write-up and skips steps
 Every game has the same frame: `<GameBar />` on top (Easy, Medium, Hard, then
 New game), starting on Medium. The board and its controls should fit a 390×664
 phone and a 1280×720 laptop; charts and other extras can sit below.
+On a laptop the player puts the board in the middle and the rest beside it: mark
+the parts with `.g-frame`, `.g-lead`, `.g-main` and `.g-tail` (see `games.css`),
+and set `--g-ratio` if the board isn't square.
 
 1. Write the game as a self-contained component in `src/components/games/`. Wire
    the bar with `gameBar()` from `src/lib/games/bar.ts` and take keys through

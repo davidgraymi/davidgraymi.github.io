@@ -10,24 +10,26 @@ import GameBar from './GameBar.astro';
 ---
 
 <section class="cn g-root not-prose my-12" data-cn aria-label="Cornered, a maze chase against a multi-agent planner">
-  <div class="cn-fit mx-auto">
-    <GameBar />
+  <div class="cn-fit g-frame mx-auto">
+    <div class="g-lead">
+      <GameBar />
 
-    <div class="mt-5 px-1">
-      <dl class="flex items-center justify-between">
-        <div class="flex items-center gap-2.5">
-          <dt class="g-eyebrow">Lives</dt>
-          <dd class="cn-pips"><span class="sr-only" data-cn-lives>3</span>{[0, 1, 2].map(() => <i data-cn-pip data-on aria-hidden="true" />)}</dd>
-        </div>
-        <div class="flex items-center gap-2.5">
-          <dt class="g-eyebrow">Dots left</dt>
-          <dd class="g-num font-semibold" data-cn-left>63</dd>
-        </div>
-      </dl>
-      <div class="cn-share mt-3" aria-hidden="true"><span data-cn-bar></span></div>
+      <div class="mt-5 px-1">
+        <dl class="flex items-center justify-between">
+          <div class="flex items-center gap-2.5">
+            <dt class="g-eyebrow">Lives</dt>
+            <dd class="cn-pips"><span class="sr-only" data-cn-lives>3</span>{[0, 1, 2].map(() => <i data-cn-pip data-on aria-hidden="true" />)}</dd>
+          </div>
+          <div class="flex items-center gap-2.5">
+            <dt class="g-eyebrow">Dots left</dt>
+            <dd class="g-num font-semibold" data-cn-left>63</dd>
+          </div>
+        </dl>
+        <div class="cn-share mt-3" aria-hidden="true"><span data-cn-bar></span></div>
+      </div>
     </div>
 
-    <div class="g-tray relative mt-4 overflow-hidden p-2.5 sm:p-3">
+    <div class="g-main g-tray relative mt-4 overflow-hidden p-2.5 sm:p-3">
       <div class="g-well rounded-[1.2rem]">
         <canvas class="cn-canvas block aspect-square w-full" data-cn-canvas role="img" aria-label="The maze"></canvas>
       </div>
@@ -38,15 +40,17 @@ import GameBar from './GameBar.astro';
       </div>
     </div>
 
-    <div class="mt-4 flex min-h-13 items-center justify-between gap-3">
-      <p class="g-status min-w-0" data-cn-status aria-live="polite">Swipe, or use the arrow keys.</p>
-      <button type="button" class="g-btn g-btn-tonal g-btn-sm shrink-0" data-cn-pause disabled>Pause</button>
+    <div class="g-tail">
+      <div class="g-foot mt-4 flex min-h-13 items-center justify-between gap-3">
+        <p class="g-status min-w-0" data-cn-status aria-live="polite">Swipe, or use the arrow keys.</p>
+        <button type="button" class="g-btn g-btn-tonal g-btn-sm shrink-0" data-cn-pause disabled>Pause</button>
+      </div>
+      <label class="mx-auto mt-2 flex min-h-11 w-fit cursor-pointer items-center gap-2.5 text-[0.875rem] text-on-surface-variant">
+        <input type="checkbox" class="g-switch" data-cn-routes checked />
+        Show their planned routes
+      </label>
+      <p class="g-spec mt-2"><span>LaCAM solver</span><span>New plan every step</span></p>
     </div>
-    <label class="mx-auto mt-2 flex min-h-11 w-fit cursor-pointer items-center gap-2.5 text-[0.875rem] text-on-surface-variant">
-      <input type="checkbox" class="g-switch" data-cn-routes checked />
-      Show their planned routes
-    </label>
-    <p class="g-spec mt-2"><span>LaCAM solver</span><span>New plan every step</span></p>
   </div>
 </section>
 
