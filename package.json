@@ -17,34 +17,39 @@
     "models": "node scripts/models/hub.mjs"
   },
   "dependencies": {
-    "@astrojs/markdown-remark": "^7.3.3",
-    "@astrojs/mdx": "^8.1.0",
-    "@astrojs/rss": "^4.0.19",
-    "@astrojs/sitemap": "^3.7.4",
-    "@fontsource-variable/inter": "^5.3.0",
-    "@fontsource-variable/jetbrains-mono": "^5.3.0",
-    "@fontsource-variable/newsreader": "^5.3.0",
-    "@fontsource-variable/roboto-flex": "^5.3.0",
-    "@fontsource/inter": "^5.3.0",
-    "@fontsource/jetbrains-mono": "^5.3.0",
-    "@fontsource/newsreader": "^5.3.0",
-    "@tailwindcss/vite": "^4.3.3",
-    "astro": "^7.4.1",
-    "katex": "^0.19.0",
+    "@astrojs/markdown-remark": "^7.4.0",
+    "@astrojs/mdx": "^8.2.1",
+    "@astrojs/rss": "^4.0.20",
+    "@astrojs/sitemap": "^3.7.8",
+    "@fontsource-variable/inter": "^6.0.0",
+    "@fontsource-variable/jetbrains-mono": "^6.0.0",
+    "@fontsource-variable/newsreader": "^5.3.1",
+    "@fontsource-variable/roboto-flex": "^6.0.0",
+    "@fontsource/inter": "^6.0.0",
+    "@fontsource/jetbrains-mono": "^6.0.0",
+    "@fontsource/newsreader": "^5.3.1",
+    "@tailwindcss/vite": "^4.3.5",
+    "astro": "^7.5.3",
+    "katex": "^0.19.2",
     "rehype-katex": "^7.0.1",
     "remark-math": "^6.0.0",
-    "satori": "^0.63.2",
-    "sharp": "^0.35.5",
-    "tailwindcss": "^4.3.3"
+    "satori": "^0.67.1",
+    "sharp": "^0.35.6",
+    "tailwindcss": "^4.3.5"
   },
   "devDependencies": {
-    "@astrojs/check": "^0.9.11",
-    "@huggingface/hub": "^2.17.8",
-    "playwright-core": "^1.64.1",
+    "@astrojs/check": "^0.9.12",
+    "@huggingface/hub": "^2.19.0",
+    "playwright-core": "^1.66.1",
     "typescript": "^6.0.3"
   },
   "overrides": {
     "katex": "$katex",
-    "fflate": "^0.8.2"
+    "fflate": "^0.8.2",
+    "svgo": {
+      "css-select": "^7.0.0",
+      "css-what": "^8.1.0",
+      "domutils": "^4.1.2"
+    }
   }
 }
