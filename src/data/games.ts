@@ -30,7 +30,7 @@ export interface Game {
 export const groups = {
   model: {
     title: 'Play against the model',
-    lead: 'Each of these runs a real model or solver from one of my projects, in your browser, and shows its working.',
+    lead: 'Each of these runs a real model or solver in your browser and shows its working. Several come from my projects.',
   },
   quick: {
     title: 'Quick games',
@@ -69,6 +69,21 @@ export const games: Game[] = [
     group: 'model',
     story: { label: 'Reinforcement Learning applied to Tetris', href: '/work/tetris-rl' },
     width: 'lg',
+  },
+  {
+    slug: 'air-hockey',
+    title: 'Air hockey',
+    blurb: 'First to seven against an agent that learned the game in the same physics your browser is about to run.',
+    howTo: [
+      'You defend the bottom. Move the mouse over the table, drag a finger anywhere on it, or use the arrow keys (or WASD). First to seven wins.',
+      'The dashed line is where the agent expects the puck to cross its goal line, bounces included. It is one of ten numbers the network sees; change the angle late and the forecast is wrong.',
+      'Its mallet has a top speed and yours is faster. A puck left on one side for seven seconds goes to the other player.',
+    ],
+    controls: 'Mouse, touch or keyboard',
+    length: '3 min',
+    opponent: 'RL agent',
+    group: 'model',
+    width: 'md',
   },
   {
     slug: 'draw-a-digit',

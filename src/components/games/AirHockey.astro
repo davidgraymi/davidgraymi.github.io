@@ -1,0 +1,78 @@
+---
+/**
+ * "Air hockey": first to seven against a policy network trained by reinforcement
+ * learning in the same physics this page runs. The dashed line is where it
+ * expects the puck to reach its end. Markup ships with the page; the code and
+ * weights load when the game nears the viewport.
+ */
+---
+
+<section class="ah g-root not-prose my-12" data-ah aria-label="Air hockey against a reinforcement-learning agent">
+  <div class="ah-fit mx-auto">
+    <div class="flex items-center justify-between gap-3">
+      <label class="flex min-h-11 cursor-pointer items-center gap-2.5 text-[0.875rem] text-on-surface-variant">
+        <input type="checkbox" class="g-switch" data-ah-hint checked />
+        Show its forecast
+      </label>
+      <button type="button" class="g-btn g-btn-plain" data-ah-new>New game</button>
+    </div>
+
+    <dl class="mt-4 grid grid-cols-2 text-center">
+      <div class="flex flex-col-reverse">
+        <dt class="g-stat-label">You</dt>
+        <dd class="g-stat-value text-[2rem]" data-ah-score="human">0</dd>
+      </div>
+      <div class="flex flex-col-reverse">
+        <dt class="g-stat-label">Agent</dt>
+        <dd class="g-stat-value text-[2rem] text-primary" data-ah-score="agent">0</dd>
+      </div>
+    </dl>
+
+    <div class="g-tray relative mt-3 overflow-hidden p-2.5 sm:p-3">
+      <div class="g-well rounded-[1.2rem]">
+        <canvas class="ah-canvas block aspect-5/8 w-full" data-ah-canvas role="img" aria-label="The table. The agent defends the top, you defend the bottom."></canvas>
+      </div>
+      <div class="g-veil absolute inset-0 z-10 flex flex-col items-center justify-center gap-5 p-6 text-center" data-ah-veil>
+        <p class="g-title" data-ah-message>Loading the agent…</p>
+        <button type="button" class="g-btn" data-ah-start disabled>Start match</button>
+        <noscript><p class="g-note">The game needs JavaScript.</p></noscript>
+      </div>
+    </div>
+
+    <div class="mt-5 flex min-h-11 items-center justify-between gap-3">
+      <p class="g-status min-w-0" data-ah-status aria-live="polite"></p>
+      <button type="button" class="g-btn g-btn-tonal g-btn-sm shrink-0" data-ah-pause disabled>Pause</button>
+    </div>
+
+    <p class="g-spec mt-4"><span>210 weights</span><span>Trained in this physics</span><span>Speed-limited</span></p>
+  </div>
+</section>
+
+<script>
+  document.querySelectorAll<HTMLElement>('[data-ah]').forEach((root) => {
+    const io = new IntersectionObserver(
+      (entries) => {
+        if (!entries.some((e) => e.isIntersecting)) return;
+        io.disconnect();
+        import('~/lib/games/air-hockey/game').then(({ mount }) => mount(root));
+      },
+      { rootMargin: '300px 0px' },
+    );
+    io.observe(root);
+  });
+</script>
+
+<style>
+  /* As big as the screen allows with the score and status still in view. */
+  .ah-fit {
+    max-width: clamp(18rem, (100dvh - 19rem) * 0.625, 25rem);
+  }
+  .ah-canvas {
+    touch-action: none;
+  }
+  @media (pointer: fine) {
+    .ah-canvas {
+      cursor: none;
+    }
+  }
+</style>
