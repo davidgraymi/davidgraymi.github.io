@@ -189,7 +189,7 @@ export function mount(root: HTMLElement) {
     el.addEventListener('click', (e) => {
       cursor = c;
       if (held) held = false;
-      else if (e.ctrlKey) flag(c);
+      else if (e.ctrlKey || e.metaKey) flag(c);
       else if (flagMode.checked && seen[c] === HIDDEN) flag(c);
       else dig(c);
     });
