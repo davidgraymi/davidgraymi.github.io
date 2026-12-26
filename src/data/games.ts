@@ -30,7 +30,7 @@ export interface Game {
 export const groups = {
   model: {
     title: 'Play against the model',
-    lead: 'Each of these runs a real model or solver from one of my projects, in your browser, and shows its working.',
+    lead: 'Each of these runs a real model or solver in your browser and shows its working. Several come from my projects.',
   },
   quick: {
     title: 'Quick games',
@@ -100,6 +100,21 @@ export const games: Game[] = [
     group: 'model',
     story: { label: 'ID3 mushroom classification', href: '/work/id3-mushrooms' },
     width: 'xl',
+  },
+  {
+    slug: 'dots-and-boxes',
+    title: 'Dots and boxes',
+    blurb: 'Draw the last side of a box and it is yours. The bot plays the opening by feel, then solves the ending exactly.',
+    howTo: [
+      'Take turns drawing a line between two neighboring dots. Finish the fourth side of a box and you keep it, and you have to draw again. Most boxes wins. You and the bot take turns going first.',
+      'Tap or click near the gap you want. On a keyboard, arrow keys move and Enter draws.',
+      'Boxes with two sides drawn link up into chains, and whoever opens a chain hands it over. Taking all but the last two boxes of a chain often wins the next one too.',
+    ],
+    controls: 'Mouse, touch or keyboard',
+    length: '3–5 min',
+    opponent: 'Chain-counting search',
+    group: 'model',
+    width: 'md',
   },
   {
     slug: 'route-the-robots',
