@@ -9,8 +9,10 @@ import FourInARow from '~/components/games/FourInARow.astro';
 import IsItPoisonous from '~/components/games/IsItPoisonous.astro';
 import LostSignal from '~/components/games/LostSignal.astro';
 import ReactionTest from '~/components/games/ReactionTest.astro';
+import RockPaperScissors from '~/components/games/RockPaperScissors.astro';
 import RouteTheRobots from '~/components/games/RouteTheRobots.astro';
 import TetrisVsBot from '~/components/games/TetrisVsBot.astro';
+import Pong from '~/components/games/Pong.astro';
 import Wordlet from '~/components/games/Wordlet.astro';
 
 /** Slug -> component. Every entry in src/data/games.ts needs one, or the build fails. */
@@ -18,12 +20,14 @@ const components = {
   'beat-the-bot': TetrisVsBot,
   'draw-a-digit': DrawADigit,
   'four-in-a-row': FourInARow,
+  'rock-paper-scissors': RockPaperScissors,
   'is-it-poisonous': IsItPoisonous,
   'route-the-robots': RouteTheRobots,
   wordlet: Wordlet,
   reaction: ReactionTest,
-  'cut-off': CutOff,
   'lost-signal': LostSignal,
+  'cut-off': CutOff,
+  pong: Pong,
 };
 
 export const getStaticPaths = (() => {
