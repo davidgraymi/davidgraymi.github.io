@@ -2,6 +2,7 @@
 import type { GetStaticPaths } from 'astro';
 import Play from '~/layouts/Play.astro';
 import { games, type Game } from '~/data/games';
+import Reversi from '~/components/games/Reversi.astro';
 import { site } from '~/site.config';
 import AirHockey from '~/components/games/AirHockey.astro';
 import DrawADigit from '~/components/games/DrawADigit.astro';
@@ -24,6 +25,7 @@ const components = {
   'draw-a-digit': DrawADigit,
   checkers: Checkers,
   'four-in-a-row': FourInARow,
+  reversi: Reversi,
   'rock-paper-scissors': RockPaperScissors,
   'is-it-poisonous': IsItPoisonous,
   'route-the-robots': RouteTheRobots,

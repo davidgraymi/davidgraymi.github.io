@@ -1,0 +1,171 @@
+---
+/**
+ * "Reversi" against a search with a learned pattern evaluation. The board teaches
+ * the rules as you go: legal squares are marked, and pointing at one shows what
+ * it would turn over. The numbers are the final margin the bot expects from each.
+ * Markup ships with the page; the code and 160 KB of weights load when the game
+ * nears the viewport, and the search runs in a Web Worker.
+ */
+const levels = [
+  { id: 'easy', label: 'Easy' },
+  { id: 'medium', label: 'Medium' },
+  { id: 'hard', label: 'Hard' },
+];
+const cells = Array.from({ length: 64 }, (_, i) => i);
+---
+
+<section class="rv g-root not-prose my-12" data-rv aria-label="Reversi against a bot with a learned evaluation">
+  <div class="rv-fit mx-auto">
+    <div class="flex items-center justify-between gap-3">
+      <div class="g-seg" role="group" aria-label="Difficulty">
+        {
+          levels.map((l) => (
+            <button type="button" class="g-seg-btn" data-rv-level={l.id} aria-pressed={l.id === 'medium' ? 'true' : 'false'}>
+              {l.label}
+            </button>
+          ))
+        }
+      </div>
+      <button type="button" class="g-btn g-btn-plain" data-rv-new>New game</button>
+    </div>
+
+    <div class="mt-6 px-1">
+      <dl class="flex items-baseline justify-between">
+        <div class="flex items-baseline gap-2"><dt class="g-eyebrow">You</dt><dd class="g-stat-value" data-rv-count="you">2</dd></div>
+        <div class="flex flex-row-reverse items-baseline gap-2"><dt class="g-eyebrow">Bot</dt><dd class="g-stat-value text-primary" data-rv-count="bot">2</dd></div>
+      </dl>
+      <div class="rv-share mt-2" aria-hidden="true"><span data-rv-bar></span></div>
+    </div>
+
+    <div class="g-tray mt-4 p-2.5 sm:p-3">
+      <div class="rv-board" role="group" aria-label="Board. Arrow keys move between squares, Enter plays.">
+        {
+          cells.map((c) => (
+            <button type="button" class="rv-cell" data-rv-cell={c} tabindex="-1" aria-label={`${'abcdefgh'[c % 8]}${(c >> 3) + 1}`}>
+              <span class="rv-disc" aria-hidden="true" />
+              <span class="rv-hint" data-rv-hint aria-hidden="true" />
+            </button>
+          ))
+        }
+      </div>
+    </div>
+
+    <p class="g-status mt-6 min-h-13 text-center" data-rv-status aria-live="polite">Loading the bot…</p>
+    <label class="mx-auto mt-1 flex min-h-11 w-fit cursor-pointer items-center gap-2.5 text-[0.875rem] text-on-surface-variant">
+      <input type="checkbox" class="g-switch" data-rv-hints checked />
+      Show the margin it expects from each move
+    </label>
+    <p class="g-spec mt-3"><span>46 board patterns</span><span>150,000 practice games</span></p>
+  </div>
+</section>
+
+<script>
+  document.querySelectorAll<HTMLElement>('[data-rv]').forEach((root) => {
+    const io = new IntersectionObserver(
+      (entries) => {
+        if (!entries.some((e) => e.isIntersecting)) return;
+        io.disconnect();
+        import('~/lib/games/reversi/game').then(({ mount }) => mount(root));
+      },
+      { rootMargin: '300px 0px' },
+    );
+    io.observe(root);
+  });
+</script>
+
+<style>
+  .rv-fit {
+    max-width: clamp(20rem, 100dvh - 26rem, 34rem);
+  }
+  .rv-share {
+    height: 5px;
+    border-radius: 999px;
+    background: var(--md-sys-color-primary);
+    overflow: hidden;
+  }
+  .rv-share span {
+    display: block;
+    width: 50%;
+    height: 100%;
+    background: var(--md-sys-color-on-surface);
+    box-shadow: 2px 0 0 var(--md-sys-color-surface);
+    transition: width 420ms var(--g-ease);
+  }
+  .rv-board {
+    display: grid;
+    grid-template-columns: repeat(8, 1fr);
+    gap: 3px;
+  }
+  .rv-cell {
+    position: relative;
+    display: grid;
+    place-items: center;
+    aspect-ratio: 1;
+    border-radius: 0.55rem;
+    background: var(--md-sys-color-surface);
+    box-shadow: inset 0 1px 3px rgb(0 0 0 / 0.16);
+    transition: background-color 220ms var(--g-ease);
+  }
+  .rv-cell > * {
+    grid-area: 1 / 1;
+  }
+  .rv-cell[data-legal] {
+    cursor: pointer;
+    background: color-mix(in srgb, var(--md-sys-color-on-surface) 9%, var(--md-sys-color-surface));
+  }
+  .rv-cell[data-armed] {
+    box-shadow: inset 0 0 0 2px var(--md-sys-color-on-surface);
+  }
+  .rv-disc {
+    width: 80%;
+    aspect-ratio: 1;
+    border-radius: 50%;
+    opacity: 0;
+    --disc: var(--md-sys-color-on-surface);
+    background: radial-gradient(circle at 35% 30%, color-mix(in srgb, var(--disc) 70%, white) 0%, var(--disc) 62%);
+    box-shadow:
+      inset 0 -3px 6px rgb(0 0 0 / 0.24),
+      0 1px 2px rgb(0 0 0 / 0.3);
+  }
+  .rv-cell[data-owner] .rv-disc {
+    opacity: 1;
+  }
+  .rv-cell[data-owner='bot'] .rv-disc {
+    --disc: var(--md-sys-color-primary);
+  }
+  /* A legal square before the numbers arrive, or with them switched off. */
+  .rv-cell[data-legal]:has(.rv-hint:empty)::after {
+    content: '';
+    grid-area: 1 / 1;
+    width: 26%;
+    aspect-ratio: 1;
+    border-radius: 50%;
+    background: var(--md-sys-color-on-surface);
+    opacity: 0.32;
+  }
+  .rv-cell[data-last]::before {
+    content: '';
+    grid-area: 1 / 1;
+    z-index: 2;
+    width: 16%;
+    aspect-ratio: 1;
+    border-radius: 50%;
+    background: var(--md-sys-color-surface);
+    opacity: 0.85;
+  }
+  /* Would turn over: ringed in your color. */
+  .rv-cell[data-flip] .rv-disc {
+    outline: 2.5px solid var(--md-sys-color-on-surface);
+    outline-offset: 1px;
+  }
+  .rv-hint {
+    font-size: 0.8125rem;
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+    color: var(--md-sys-color-on-surface-variant);
+  }
+  .rv-cell[data-best] .rv-hint {
+    font-weight: 700;
+    color: var(--md-sys-color-on-surface);
+  }
+</style>
