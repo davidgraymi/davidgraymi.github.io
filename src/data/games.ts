@@ -30,7 +30,7 @@ export interface Game {
 export const groups = {
   model: {
     title: 'Play against the model',
-    lead: 'Each of these runs a real model or solver from one of my projects, in your browser, and shows its working.',
+    lead: 'Each of these runs a real model or solver in your browser and shows its working. Several come from my projects.',
   },
   quick: {
     title: 'Quick games',
@@ -52,6 +52,21 @@ export const games: Game[] = [
     opponent: 'Thinking model',
     group: 'model',
     story: { label: 'Teaching a network to think longer', href: '/blog/teaching-a-network-to-think-longer' },
+    width: 'md',
+  },
+  {
+    slug: 'rock-paper-scissors',
+    title: 'Rock paper scissors',
+    blurb: 'It starts out guessing. Then it learns your habits, one throw at a time, and stops guessing.',
+    howTo: [
+      'Pick rock, paper or scissors, or press R, P or S. The model locks in its move before you throw, so it can only win by predicting you.',
+      'After each round the bars show what it expected and how sure it was. The chart tracks its win rate against the one in three that luck would give it.',
+      'It learns in this browser and forgets everything when you press "Forget me" or leave the page. Playing at random is the only defense, and people are bad at random.',
+    ],
+    controls: 'Mouse, touch or keys R, P, S',
+    length: '2 min',
+    opponent: 'Online learner',
+    group: 'model',
     width: 'md',
   },
   {
