@@ -3,6 +3,10 @@
  * player at /play/<slug> (src/pages/play/[game].astro maps the slug to its
  * component). The same components also stay embedded in the write-ups.
  *
+ * Only games belong here: something to win or lose, or a score to beat. A demo
+ * of a model (the digit classifier, the mushroom tree, the LaCAM solver) lives
+ * in its write-up alone.
+ *
  * To add a game: write the component in src/components/games/, add an entry
  * here, and map its slug in src/pages/play/[game].astro.
  */
@@ -138,22 +142,6 @@ export const games: Game[] = [
     width: 'md',
   },
   {
-    slug: 'draw-a-digit',
-    title: 'Draw a digit',
-    blurb: 'It names a digit and you draw it. A KNN classifier decides whether it counts, by its nearest MNIST neighbours.',
-    howTo: [
-      'Draw the digit it asks for with a mouse, finger or stylus, then pause. If the classifier can\'t read it, add to your drawing, or clear it and lose your streak.',
-      'The panel shows the training digits it matched, live. Change k to see how many neighbours get a vote there; the game itself always asks five. Small k trusts the single closest match; large k lets more distant digits outvote it.',
-    ],
-    levels: 'How sure it has to be. On Easy your digit has to win the vote, on Medium four of the five nearest neighbours must agree, and on Hard all five.',
-    controls: 'Mouse, touch or stylus',
-    length: '10 s a digit',
-    opponent: 'KNN classifier',
-    group: 'model',
-    story: { label: 'Handwritten digit recognition with weighted KNN', href: '/work/knn-digits' },
-    width: 'lg',
-  },
-  {
     slug: 'checkers',
     title: 'Checkers',
     blurb: 'Checkers against a bot that worked out what a good position looks like by playing itself 20,000 times.',
@@ -170,23 +158,6 @@ export const games: Game[] = [
     width: 'md',
   },
   {
-    slug: 'is-it-poisonous',
-    title: 'Is it poisonous?',
-    blurb: 'A real mushroom from the UCI dataset. Make your call, then watch an ID3 decision tree make its own.',
-    howTo: [
-      "You get a real specimen's 22 attributes. Decide whether it's edible or poisonous.",
-      'Press E or P (or tap a button) to make your call. Then the decision tree lights up the path it took to its verdict; press N, Space or Enter for the next specimen.',
-      'The tree was trained on all 8,124 specimens and gets every one of them right, so its path tells you which attributes to look at first.',
-    ],
-    levels: 'Easy marks the traits the tree will look at. Hard hides the one it always asks about first.',
-    controls: 'Mouse, touch or keyboard',
-    length: '30 s a round',
-    opponent: 'Decision tree',
-    group: 'model',
-    story: { label: 'ID3 mushroom classification', href: '/work/id3-mushrooms' },
-    width: 'xl',
-  },
-  {
     slug: 'dots-and-boxes',
     title: 'Dots and boxes',
     blurb: 'Draw the last side of a box and it is yours. The bot plays the opening by feel, then solves the ending exactly.',
@@ -201,22 +172,6 @@ export const games: Game[] = [
     opponent: 'Chain-counting search',
     group: 'model',
     width: 'md',
-  },
-  {
-    slug: 'route-the-robots',
-    title: 'Route the robots',
-    blurb: 'Draw a warehouse, place robots and goals, and race a LaCAM multi-agent path-finding solver to the shortest plan.',
-    howTo: [
-      'Give each robot a move by tapping a square next to it, or with the arrow keys or the pad. Then press Step, and they all move at once. No two may end on the same square or swap places.',
-      'Get every robot to its goal in fewer steps than the solver. You can watch its plan, or edit the board and draw a puzzle of your own.',
-    ],
-    levels: 'Which puzzles you get: two robots on Easy, four on Medium, six on Hard. New game brings the next one.',
-    controls: 'Mouse, touch or keyboard',
-    length: '2–5 min',
-    opponent: 'Search algorithm',
-    group: 'model',
-    story: { label: 'LaCam for Multi-Agent Path Finding', href: '/work/lacam-mapf' },
-    width: 'xl',
   },
   {
     slug: 'hidden-fleet',

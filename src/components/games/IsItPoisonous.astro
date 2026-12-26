@@ -44,7 +44,7 @@ const { attributes, tree, trainedOn, trainingErrors } = model as unknown as Mode
   </dl>
 
   <!-- Sticks to the bottom of the player, so the answer is always in reach of the last trait. -->
-  <div class="iip-dock mt-4 text-center">
+  <div class="mt-4 text-center">
     <div aria-live="polite" data-iip-result>
       <noscript>
         <p class="g-note">The game needs JavaScript; the tree below works without it.</p>
@@ -292,16 +292,6 @@ const { attributes, tree, trainedOn, trainingErrors } = model as unknown as Mode
 <style>
   .iip:focus {
     outline: none;
-  }
-  :global(.play-shell) .iip-dock {
-    position: sticky;
-    bottom: 0;
-    z-index: 5;
-    margin-inline: -0.75rem;
-    padding: 0.75rem;
-    background: color-mix(in srgb, var(--md-sys-color-surface) 82%, transparent);
-    -webkit-backdrop-filter: saturate(180%) blur(20px);
-    backdrop-filter: saturate(180%) blur(20px);
   }
   .iip-trait {
     box-shadow:

@@ -29,7 +29,7 @@ export const pageCards: Record<string, Card> = {
   play: {
     kicker: 'Games',
     title: 'Play against the models',
-    description: 'Tetris against a value network, digits against KNN, mushrooms against a decision tree, and a few quick ones.',
+    description: 'Tetris against a value network, Connect Four against a thinking model, Pong against a policy network, and a few quick ones.',
     path: '/play',
   },
   about: {

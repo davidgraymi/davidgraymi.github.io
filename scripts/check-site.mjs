@@ -63,7 +63,8 @@ async function idsIn(file) {
 for await (const file of htmlFiles(DIST)) {
   const html = await readFile(file, 'utf8');
   const page = '/' + path.relative(DIST, file).replace(/index\.html$/, '');
-  checkSeo(page, html);
+  // Astro's redirect pages are a meta refresh and a link: check the link, not the SEO.
+  if (!/<meta http-equiv="refresh"/.test(html)) checkSeo(page, html);
   if (file.startsWith(WORDLET)) continue;
   for (const [, attr, raw] of html.matchAll(/\s(href|src)="([^"]+)"/g)) {
     if (!raw.startsWith('/') && !raw.startsWith('#')) continue;

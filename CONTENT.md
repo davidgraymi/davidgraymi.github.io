@@ -121,6 +121,10 @@ Games live on `/play` and each one opens full screen at `/play/<slug>`, with
 only a slim bar (back, how to play, full screen, theme) and the game. The page
 never scrolls, and arrow keys / Space are kept from scrolling a tall game.
 
+Only games go there: something to win or lose, or a score to beat. An interactive
+demo is the same kind of component, but it lives in its write-up and skips steps
+2–5 below.
+
 Every game has the same frame: `<GameBar />` on top (Easy, Medium, Hard, then
 New game), starting on Medium. The board and its controls should fit a 390×664
 phone and a 1280×720 laptop; charts and other extras can sit below.

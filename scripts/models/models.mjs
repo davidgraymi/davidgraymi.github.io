@@ -41,7 +41,6 @@ export const models = [
       format:
         '`model.json` is a compact tree: a leaf is `{ l: "e" | "p", n }`, a split is `{ a: attributeIndex, n, g: gainBits, d: majorityLabel, b: { valueCode: child } }`. `attributes` maps value codes to names, and `specimens` is a sample of real rows for the game.',
       training: 'Regenerate with `node scripts/id3-mushrooms/train.mjs` in the site repo. Data: Schlimmer (1987), UCI Machine Learning Repository, CC BY 4.0.',
-      play: `${site}/play/is-it-poisonous`,
       story: `${site}/work/id3-mushrooms`,
     },
   },
@@ -58,7 +57,6 @@ export const models = [
       format:
         'Little-endian binary: magic `KNN1`, uint16 train count, uint16 example count, uint8 width and height (28), one label byte per digit, then 392 bytes per digit (two 4-bit pixels per byte, high nibble first, row-major, 0 = background, 15 = full ink).',
       training: 'Regenerate with `node scripts/knn-digits/build-dataset.mjs` in the site repo.',
-      play: `${site}/play/draw-a-digit`,
       story: `${site}/work/knn-digits`,
     },
   },
@@ -82,8 +80,10 @@ export function modelCard(model) {
     '',
     card.summary,
     '',
-    `**Play against it:** ${card.play}  `,
-    `**How it was built:** ${card.story}`,
+    // A demo has no page on /play; it runs inside its write-up.
+    ...(card.play
+      ? [`**Play against it:** ${card.play}  `, `**How it was built:** ${card.story}`]
+      : [`**Try it and see how it was built:** ${card.story}`]),
     '',
     '## Files',
     '',
