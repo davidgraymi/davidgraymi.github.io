@@ -1,7 +1,7 @@
 // Runs the thinking model off the main thread and streams every outer step back.
 import { parseWeights, ThinkingModel } from './model';
 
-type In = { type: 'load'; url: string } | { type: 'think'; id: number; tokens: number[] } | { type: 'cancel'; id: number };
+type In = { type: 'load'; url: string } | { type: 'think'; id: number; tokens: number[]; maxSteps: number } | { type: 'cancel'; id: number };
 
 let model: ThinkingModel | null = null;
 let current = 0;
@@ -23,7 +23,7 @@ self.onmessage = async (e: MessageEvent<In>) => {
     if (current === msg.id) current = 0;
   } else if (msg.type === 'think' && model) {
     current = msg.id;
-    const steps = model.think(msg.tokens);
+    const steps = model.think(msg.tokens, msg.maxSteps);
     for (;;) {
       const t0 = performance.now();
       const next = steps.next();

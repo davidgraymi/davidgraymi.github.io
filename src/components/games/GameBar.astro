@@ -1,0 +1,27 @@
+---
+/**
+ * The bar on top of every game: Easy, Medium, Hard on the left, "New game" on
+ * the right. Wire it up with `gameBar()` from src/lib/games/bar.ts. Pass a slot
+ * to put something else on the right (the daily Wordlet has no new game).
+ */
+import { LEVELS, type Level } from '~/lib/games/bar';
+
+interface Props {
+  /** The level it starts on. Medium everywhere, unless an article is about the full-strength bot. */
+  level?: Level;
+}
+const { level = 'medium' } = Astro.props;
+---
+
+<div class="g-bar">
+  <div class="g-seg shrink-0" role="group" aria-label="Difficulty">
+    {
+      LEVELS.map((l) => (
+        <button type="button" class="g-seg-btn" data-game-level={l.id} aria-pressed={l.id === level ? 'true' : 'false'}>
+          {l.label}
+        </button>
+      ))
+    }
+  </div>
+  <slot><button type="button" class="g-btn g-btn-plain" data-game-new>New game</button></slot>
+</div>

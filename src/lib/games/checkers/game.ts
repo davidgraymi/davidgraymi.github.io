@@ -1,9 +1,11 @@
 // DOM wiring for "Checkers" (src/components/games/Checkers.astro). The bot
 // searches in ./worker.ts; this file owns the board, whose turn it is, and
 // picking a move one square at a time.
+import { gameBar, type Level } from '../bar';
+import { arrowsEnter } from '../keys';
 import { DRAW_PLIES, apply, colOf, isKing, isProgress, keyOf, moves, other, owner, rowOf, squareAt, start, type Board, type Move, type Player, type Result } from './engine';
 
-const LEVELS: Record<string, { depth: number; ms: number }> = {
+const LEVELS: Record<Level, { depth: number; ms: number }> = {
   easy: { depth: 2, ms: 500 },
   medium: { depth: 6, ms: 1000 },
   hard: { depth: 24, ms: 1500 },
@@ -23,7 +25,6 @@ export function mount(root: HTMLElement) {
   const fill = $('[data-ck-eval]');
   const evalText = $('[data-ck-eval-text]');
   const lineEl = $('[data-ck-line]');
-  const levelBtns = $$<HTMLButtonElement>('[data-ck-level]');
   const left = { 1: $('[data-ck-left="1"]'), 2: $('[data-ck-left="2"]') };
 
   let board: Board = start();
@@ -34,7 +35,7 @@ export function mount(root: HTMLElement) {
   let seen: string[] = [];
   let quiet = 0;
   let over = false;
-  let level = 'medium';
+  let level: Level = 'medium';
   let request = 0;
   let cursor = 21;
 
@@ -199,14 +200,10 @@ export function mount(root: HTMLElement) {
       squares[n].focus();
     });
   });
-  levelBtns.forEach((b) =>
-    b.addEventListener('click', () => {
-      levelBtns.forEach((o) => o.setAttribute('aria-pressed', String(o === b)));
-      level = b.dataset.ckLevel!;
-      // Mid-game the new level applies from its next move.
-      if (over) newGame();
-    }),
-  );
-  $('[data-ck-new]').addEventListener('click', newGame);
+  arrowsEnter(root, () => squares[cursor]);
+  gameBar(root, {
+    onLevel: (l) => (level = l),
+    onNew: newGame,
+  });
   newGame();
 }

@@ -5,11 +5,7 @@
  * could make, live. Markup ships with the page; the code and weights load when
  * the game nears the viewport.
  */
-const paces = [
-  { id: 'relaxed', label: 'Relaxed' },
-  { id: 'even', label: 'Even' },
-  { id: 'quick', label: 'Quick' },
-];
+import GameBar from './GameBar.astro';
 // In the engine's order: right, down, left, up. Shown left, up, down, right.
 const dirs = [
   { d: 2, glyph: '←' },
@@ -22,20 +18,9 @@ const inEngineOrder = [...dirs].sort((a, b) => a.d - b.d);
 
 <section class="sd g-root not-prose my-12" data-sd aria-label="Snake duel against a reinforcement-learning agent">
   <div class="sd-fit mx-auto">
-    <div class="flex items-center justify-between gap-3">
-      <div class="g-seg" role="group" aria-label="Speed">
-        {
-          paces.map((p) => (
-            <button type="button" class="g-seg-btn" data-sd-pace={p.id} aria-pressed={p.id === 'even' ? 'true' : 'false'}>
-              {p.label}
-            </button>
-          ))
-        }
-      </div>
-      <button type="button" class="g-btn g-btn-plain" data-sd-new>New game</button>
-    </div>
+    <GameBar />
 
-    <div class="mt-5 flex items-end justify-between gap-4">
+    <div class="mt-3 flex items-end justify-between gap-4">
       <dl class="g-stats grow">
         <div class="flex flex-col-reverse"><dt class="g-stat-label">You</dt><dd class="g-stat-value" data-sd-stat="you">0</dd></div>
         <div class="flex flex-col-reverse"><dt class="g-stat-label">Rounds</dt><dd class="g-stat-value" data-sd-stat="rounds">0–0</dd></div>
@@ -66,12 +51,12 @@ const inEngineOrder = [...dirs].sort((a, b) => a.d - b.d);
       </div>
     </div>
 
-    <div class="mt-5 flex min-h-11 items-center justify-between gap-3">
+    <div class="mt-4 flex min-h-11 items-center justify-between gap-3">
       <p class="g-status min-w-0" data-sd-status aria-live="polite"></p>
       <button type="button" class="g-btn g-btn-tonal g-btn-sm shrink-0" data-sd-pause disabled>Pause</button>
     </div>
 
-    <p class="g-spec mt-4"><span>193 weights</span><span>Learned by playing</span><span>One move ahead</span></p>
+    <p class="g-spec mt-4"><span>193 weights</span><span>Learned by playing</span><span>Runs on your device</span></p>
   </div>
 </section>
 

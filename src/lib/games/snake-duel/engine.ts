@@ -246,6 +246,14 @@ export function choose(w: ArrayLike<number>, g: Duel, me: 0 | 1): Choice {
     }
     return 0.5 * worst + (0.5 * sum) / replies.length;
   });
+  return pick(g, me, values);
+}
+
+/** The network on its own: no looking ahead, so it walks into trouble sooner. */
+export const impulse = (w: ArrayLike<number>, g: Duel, me: 0 | 1): Choice => pick(g, me, glance(w, g, me));
+
+/** The best-valued direction, or straight on if every move crashes. */
+function pick(g: Duel, me: 0 | 1, values: (number | null)[]): Choice {
   let dir = g.snakes[me].dir;
   let best = -Infinity;
   values.forEach((v, d) => {

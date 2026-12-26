@@ -1,6 +1,8 @@
 // DOM wiring for "2048 race" (src/components/games/Race2048.astro). The bot makes
 // one move for each of yours, so nobody is racing its clock.
-import { pageKeys, reducedMotion, say } from '../stage';
+import { gameBar } from '../bar';
+import { pageKeys } from '../keys';
+import { reducedMotion, say } from '../stage';
 import { DIRS, MOVES, canMove, slide, spawn, start, type Board, type Choice, type Dir, type Level } from './engine';
 
 const SLIDE_MS = 110;
@@ -72,7 +74,6 @@ export function mount(root: HTMLElement) {
   const status = $('[data-tr-status]');
   const rates = $$('[data-tr-rate]');
   const pad = $('[data-tr-pad]');
-  const levelBtns = $$<HTMLButtonElement>('[data-tr-level]');
   const leftEl = $('[data-tr-left]');
   const mk = (who: 'you' | 'bot') => ({ board: start(0), score: 0, moves: 0, stuck: false, view: view($(`[data-tr-tiles="${who}"]`)), scoreEl: $(`[data-tr-score="${who}"]`), host: $(`[data-tr-board="${who}"]`) });
   const you = mk('you');
@@ -194,12 +195,6 @@ export function mount(root: HTMLElement) {
     move(Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 1 : 3) : dy > 0 ? 2 : 0);
   });
   for (const t of ['pointerup', 'pointercancel']) pad.addEventListener(t, () => (from = null));
-  levelBtns.forEach((b) =>
-    b.addEventListener('click', () => {
-      levelBtns.forEach((o) => o.setAttribute('aria-pressed', String(o === b)));
-      level = b.dataset.trLevel as Level;
-    }),
-  );
-  $('[data-tr-new]').addEventListener('click', newGame);
+  gameBar(root, { onLevel: (l) => (level = l), onNew: newGame });
   newGame();
 }

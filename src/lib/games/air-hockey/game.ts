@@ -1,11 +1,15 @@
 // DOM wiring for "Air hockey" (src/components/games/AirHockey.astro). The physics
 // and the network live in ./engine.ts and run at a fixed 240 Hz; this file reads
 // the controls, draws the table and keeps score.
-import { loop, pageKeys, reducedMotion, say, stage } from '../stage';
-import { DECIDE_EVERY, DT, GOAL_W, GUARD_Y, H, HUMAN_SPEED, MALLET_R, PUCK_R, W, faceOff, forecast, moveAgent, moveToward, observe, policy, step, type Side } from './engine';
+import { gameBar, type Level } from '../bar';
+import { flowKey, pageKeys } from '../keys';
+import { loop, reducedMotion, say, stage } from '../stage';
+import { AGENT_SPEED, DECIDE_EVERY, DT, GOAL_W, GUARD_Y, H, HUMAN_SPEED, MALLET_R, PUCK_R, W, faceOff, forecast, moveAgent, moveToward, observe, policy, step, type Side } from './engine';
 import weights from './weights.json';
 
 const TARGET = 7;
+/** Same network at every level. What changes is how fast its mallet can move; yours tops out at 4. */
+const SPEED: Record<Level, number> = { easy: 0.8, medium: AGENT_SPEED, hard: 2 };
 const KEY_SPEED = 1.7;
 /** A puck left on one side this long goes to the other player. */
 const STALL_S = 7;
@@ -22,6 +26,7 @@ export function mount(root: HTMLElement) {
   const hint = $<HTMLInputElement>('[data-ah-hint]');
   const scoreEls = { human: $('[data-ah-score="human"]'), agent: $('[data-ah-score="agent"]') };
 
+  let level: Level = 'medium';
   let phase: Phase = 'idle';
   let table = faceOff('human');
   let score = { human: 0, agent: 0 };
@@ -122,7 +127,7 @@ export function mount(root: HTMLElement) {
       ahead = forecast(table.puck);
       act = policy(weights.w, observe(table, ahead));
     }
-    moveAgent(table, act);
+    moveAgent(table, act, SPEED[level]);
     moveHuman();
     const e = step(table);
     if (e.goal) return goal(e.goal);
@@ -249,16 +254,7 @@ export function mount(root: HTMLElement) {
         held.add(DIR[k]);
         return true;
       }
-      if (e.repeat) return;
-      if (k === 'p' || (k === 'escape' && phase === 'running')) {
-        if (phase === 'paused') begin();
-        else pause();
-        return true;
-      }
-      if ((k === ' ' || k === 'enter') && !veil.hidden) {
-        begin();
-        return true;
-      }
+      return flowKey(e, phase === 'running' || phase === 'ready', begin, pause);
     },
     (e) => held.delete(DIR[e.key.toLowerCase()]),
   );
@@ -270,7 +266,7 @@ export function mount(root: HTMLElement) {
   hint.addEventListener('change', view.redraw);
   startBtn.addEventListener('click', begin);
   pauseBtn.addEventListener('click', () => (phase === 'paused' ? begin() : pause()));
-  $('[data-ah-new]').addEventListener('click', reset);
+  gameBar(root, { onLevel: (l) => (level = l), onNew: reset });
 
   startBtn.disabled = false;
   reset();

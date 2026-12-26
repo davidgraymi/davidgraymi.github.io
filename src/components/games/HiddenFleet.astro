@@ -5,30 +5,15 @@
  * Markup ships with the page; the code loads when the game nears the viewport,
  * and the counting runs in a Web Worker.
  */
+import GameBar from './GameBar.astro';
 import { CELLS, FLEET, N } from '~/lib/games/hidden-fleet/engine';
 
-const levels = [
-  { id: 'easy', label: 'Easy' },
-  { id: 'medium', label: 'Medium' },
-  { id: 'hard', label: 'Hard' },
-];
 const cells = Array.from({ length: CELLS }, (_, c) => ({ c, style: `grid-area:${Math.floor(c / N) + 1}/${(c % N) + 1}` }));
 ---
 
 <section class="hf g-root not-prose my-12" data-hf data-phase="setup" aria-label="Hidden fleet against a bot that counts layouts">
   <div class="hf-fit mx-auto">
-    <div class="flex items-center justify-between gap-3">
-      <div class="g-seg" role="group" aria-label="Difficulty">
-        {
-          levels.map((l) => (
-            <button type="button" class="g-seg-btn" data-hf-level={l.id} aria-pressed={l.id === 'medium' ? 'true' : 'false'}>
-              {l.label}
-            </button>
-          ))
-        }
-      </div>
-      <button type="button" class="g-btn g-btn-plain" data-hf-new>New game</button>
-    </div>
+    <GameBar />
 
     <div class="hf-boards mt-5">
       <div class="hf-theirs">

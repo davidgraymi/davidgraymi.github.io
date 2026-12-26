@@ -7,39 +7,35 @@
 // stays static.
 import model from '~/lib/games/is-it-poisonous/model.json';
 import type { Model } from '~/lib/games/is-it-poisonous/id3';
+import GameBar from './GameBar.astro';
 import Tree from './IsItPoisonousTree.astro';
 
 const { attributes, tree, trainedOn, trainingErrors } = model as unknown as Model;
 ---
 
-<section class="iip g-root not-prose" data-iip aria-labelledby="iip-title">
-  <div class="flex flex-wrap items-end justify-between gap-x-6 gap-y-4">
-    <div>
-      <p class="g-eyebrow" data-iip-specimen-label>Specimen</p>
-      <h2 id="iip-title" class="mt-0.5 text-[clamp(1.5rem,4vw,2rem)] leading-tight font-semibold tracking-[-0.025em] text-on-surface">
-        Is it poisonous?
-      </h2>
-    </div>
-    <dl class="g-stats gap-6" aria-label="Score">
-      <div class="flex flex-col-reverse">
-        <dt class="g-stat-label">Score</dt>
-        <dd class="g-stat-value text-[1.375rem]" data-iip-score>0 / 0</dd>
-      </div>
-      <div class="flex flex-col-reverse">
-        <dt class="g-stat-label">Streak</dt>
-        <dd class="g-stat-value text-[1.375rem] text-primary" data-iip-streak>0</dd>
-      </div>
-      <div class="flex flex-col-reverse">
-        <dt class="g-stat-label">Best</dt>
-        <dd class="g-stat-value text-[1.375rem]" data-iip-best>0</dd>
-      </div>
-    </dl>
-  </div>
+<section class="iip g-root not-prose my-10" tabindex="-1" data-iip aria-label="Is it poisonous?">
+  <GameBar />
 
-  <dl class="iip-traits g-tray mt-6 grid grid-cols-2 overflow-hidden sm:grid-cols-3 lg:grid-cols-4" data-iip-traits>
+  <dl class="g-stats mt-4" aria-label="Score">
+    <div class="flex flex-col-reverse">
+      <dt class="g-stat-label">Score</dt>
+      <dd class="g-stat-value" data-iip-score>0 / 0</dd>
+    </div>
+    <div class="flex flex-col-reverse">
+      <dt class="g-stat-label">Streak</dt>
+      <dd class="g-stat-value text-primary" data-iip-streak>0</dd>
+    </div>
+    <div class="flex flex-col-reverse">
+      <dt class="g-stat-label">Best</dt>
+      <dd class="g-stat-value" data-iip-best>0</dd>
+    </div>
+  </dl>
+
+  <p class="g-eyebrow mt-3 text-center"><span data-iip-specimen-label>Specimen</span><span data-iip-rule></span></p>
+  <dl class="iip-traits g-tray mt-2 grid grid-cols-2 overflow-hidden sm:grid-cols-4 lg:grid-cols-6" data-iip-traits>
     {
       attributes.map((attr, i) => (
-        <div class="iip-trait px-4 py-2.5" data-attr={i}>
+        <div class="iip-trait min-w-0 px-3 [overflow-wrap:anywhere] py-1.5 sm:px-4 sm:py-2.5" data-attr={i}>
           <dt class="text-[0.75rem] font-medium text-on-surface-variant">{attr.name}</dt>
           <dd class="mt-0.5 text-[0.9375rem] font-medium text-on-surface" data-iip-value>—</dd>
         </div>
@@ -47,25 +43,22 @@ const { attributes, tree, trainedOn, trainingErrors } = model as unknown as Mode
     }
   </dl>
 
-  <div class="mt-6 flex flex-wrap items-center justify-center gap-3" data-iip-guess>
-    <button type="button" class="iip-choice g-btn" data-iip-choice="e" aria-keyshortcuts="e" disabled>
-      Edible
-    </button>
-    <button type="button" class="iip-choice g-btn" data-iip-choice="p" aria-keyshortcuts="p" disabled>
-      Poisonous
-    </button>
-    <button type="button" class="g-btn" data-iip-next aria-keyshortcuts="n" hidden>
-      Next mushroom
-    </button>
-  </div>
-  <p class="g-note mt-3 text-center max-sm:hidden">
-    <kbd class="g-kbd">E</kbd> edible · <kbd class="g-kbd">P</kbd> poisonous · <kbd class="g-kbd">N</kbd> next
-  </p>
-
-  <div class="mt-6 min-h-12 text-center" aria-live="polite" data-iip-result>
-    <noscript>
-      <p class="g-note">The game needs JavaScript; the tree below works without it.</p>
-    </noscript>
+  <!-- Sticks to the bottom of the player, so the answer is always in reach of the last trait. -->
+  <div class="iip-dock mt-4 text-center">
+    <div aria-live="polite" data-iip-result>
+      <noscript>
+        <p class="g-note">The game needs JavaScript; the tree below works without it.</p>
+      </noscript>
+    </div>
+    <div class="flex items-center justify-center gap-3" data-iip-guess>
+      <button type="button" class="iip-choice g-btn" data-iip-choice="e" aria-keyshortcuts="e" disabled>
+        Edible <kbd class="g-kbd pointer-coarse:hidden">E</kbd>
+      </button>
+      <button type="button" class="iip-choice g-btn" data-iip-choice="p" aria-keyshortcuts="p" disabled>
+        Poisonous <kbd class="g-kbd pointer-coarse:hidden">P</kbd>
+      </button>
+      <button type="button" class="g-btn" data-iip-next aria-keyshortcuts="n" hidden>Next mushroom</button>
+    </div>
   </div>
 
   <ol class="iip-path mt-3 flex flex-wrap justify-center gap-2" data-iip-path aria-label="Decision path" hidden></ol>
@@ -91,21 +84,24 @@ const { attributes, tree, trainedOn, trainingErrors } = model as unknown as Mode
 </section>
 
 <script>
-  import { classify, labelName, type Label, type Model } from '~/lib/games/is-it-poisonous/id3';
+  import { gameBar, type Level } from '~/lib/games/bar';
+  import { gameKeys } from '~/lib/games/keys';
+  import { classify, isLeaf, labelName, type Label, type Model } from '~/lib/games/is-it-poisonous/id3';
 
-  const BEST_KEY = 'iip-best-streak';
+  // Medium is the original game, so it keeps the best streak people already have.
+  const BEST_KEY: Record<Level, string> = { easy: 'iip-best-streak:easy', medium: 'iip-best-streak', hard: 'iip-best-streak:hard' };
 
-  function readBest(): number {
+  function readBest(level: Level): number {
     try {
-      return Number(localStorage.getItem(BEST_KEY)) || 0;
+      return Number(localStorage.getItem(BEST_KEY[level])) || 0;
     } catch {
       return 0;
     }
   }
 
-  function writeBest(n: number) {
+  function writeBest(level: Level, n: number) {
     try {
-      localStorage.setItem(BEST_KEY, String(n));
+      localStorage.setItem(BEST_KEY[level], String(n));
     } catch {
       /* storage blocked: best streak just won't persist */
     }
@@ -142,7 +138,11 @@ const { attributes, tree, trainedOn, trainingErrors } = model as unknown as Mode
     let played = 0;
     let correct = 0;
     let streak = 0;
-    let best = readBest();
+    let level: Level = 'medium';
+    let best = readBest(level);
+    /** The question the tree always asks first, which gives most mushrooms away. */
+    const giveaway = isLeaf(tree) ? -1 : tree.a;
+    const ruleEl = q<HTMLElement>('[data-iip-rule]');
 
     const renderScore = () => {
       scoreEl.textContent = `${correct} / ${played}`;
@@ -152,6 +152,19 @@ const { attributes, tree, trainedOn, trainingErrors } = model as unknown as Mode
 
     const traitsOf = (i: number) => specimens[i].slice(1).split('');
 
+    /** Easy marks what the tree will look at; Hard covers its first question until you answer. */
+    function dress() {
+      const x = traitsOf(current);
+      const asked = new Set(classify(tree, x).steps.map((s) => s.attr));
+      traitCells.forEach((cell, i) => {
+        const hide = level === 'hard' && !answered && i === giveaway;
+        cell.toggleAttribute('data-tested', asked.has(i) && (answered || level === 'easy'));
+        cell.querySelector('[data-iip-value]')!.textContent = hide ? 'Hidden' : (attributes[i].values[x[i]] ?? x[i]);
+      });
+      ruleEl.textContent =
+        level === 'easy' ? ' · the tree looks at the marked traits' : level === 'hard' ? ` · ${attributes[giveaway].name} is hidden` : '';
+    }
+
     function deal() {
       if (bag.length === 0) {
         bag = shuffled(specimens.map((_, i) => i));
@@ -159,18 +172,14 @@ const { attributes, tree, trainedOn, trainingErrors } = model as unknown as Mode
       }
       current = bag.pop()!;
       answered = false;
-      const x = traitsOf(current);
-      traitCells.forEach((cell, i) => {
-        cell.removeAttribute('data-tested');
-        cell.querySelector('[data-iip-value]')!.textContent = attributes[i].values[x[i]] ?? x[i];
-      });
+      dress();
       specimenLabel.textContent = `Specimen ${current + 1}`;
       root.removeAttribute('data-revealed');
       treeNodes.forEach((n) => n.removeAttribute('data-on'));
       result.replaceChildren();
       pathList.replaceChildren();
       pathList.hidden = true;
-      choices.forEach((b) => (b.disabled = false));
+      choices.forEach((b) => (b.disabled = b.hidden = false));
       nextBtn.hidden = true;
     }
 
@@ -187,7 +196,7 @@ const { attributes, tree, trainedOn, trainingErrors } = model as unknown as Mode
         streak += 1;
         if (streak > best) {
           best = streak;
-          writeBest(best);
+          writeBest(level, best);
         }
       } else {
         streak = 0;
@@ -197,8 +206,7 @@ const { attributes, tree, trainedOn, trainingErrors } = model as unknown as Mode
       // Highlight the path in the full tree and the traits the tree looked at.
       const onPath = new Set(['', ...steps.map((s) => s.id)]);
       treeNodes.forEach((n) => n.toggleAttribute('data-on', onPath.has(n.dataset.path ?? '')));
-      const tested = new Set(steps.map((s) => s.attr));
-      traitCells.forEach((cell, i) => cell.toggleAttribute('data-tested', tested.has(i)));
+      dress();
       root.setAttribute('data-revealed', '');
 
       const headline = document.createElement('p');
@@ -207,7 +215,7 @@ const { attributes, tree, trainedOn, trainingErrors } = model as unknown as Mode
         ? `Correct — the tree says ${labelName(verdict)}.`
         : `Not quite — the tree says ${labelName(verdict)}.`;
       const detail = document.createElement('p');
-      detail.className = 'g-appear g-note mt-1 text-[0.9375rem]';
+      detail.className = 'g-appear g-note mb-3';
       detail.textContent =
         steps.length === 1
           ? `It only needed one question: the ${attributes[steps[0].attr].name}.`
@@ -228,7 +236,7 @@ const { attributes, tree, trainedOn, trainingErrors } = model as unknown as Mode
       pathList.hidden = false;
 
       const hadFocus = root.contains(document.activeElement);
-      choices.forEach((b) => (b.disabled = true));
+      choices.forEach((b) => (b.disabled = b.hidden = true));
       nextBtn.hidden = false;
       if (hadFocus) nextBtn.focus();
     }
@@ -236,27 +244,30 @@ const { attributes, tree, trainedOn, trainingErrors } = model as unknown as Mode
     choices.forEach((b) => b.addEventListener('click', () => guess(b.dataset.iipChoice as Label)));
     nextBtn.addEventListener('click', () => {
       deal();
-      choices[0].focus();
+      // Keep the keyboard in the game, without arming Space on an answer.
+      root.focus({ preventScroll: true });
+    });
+    const restart = () => {
+      played = correct = streak = 0;
+      best = readBest(level);
+      renderScore();
+      deal();
+    };
+    gameBar(root, {
+      onLevel: (l) => (level = l),
+      onNew: restart,
+      ownsN: true,
     });
 
-    // Shortcuts only while focus is inside the game, so the page keeps its own keys.
-    // Keys reach the game when focus is inside it, or, in the full-screen
-    // player (where nothing else is on the page), when focus is on the page
-    // itself. In a write-up a stray E while reading shouldn't count as a guess.
-    const fullScreen = document.documentElement.classList.contains('play-shell');
-    document.addEventListener('keydown', (ev) => {
-      if (ev.defaultPrevented || ev.metaKey || ev.ctrlKey || ev.altKey) return;
-      const t = ev.target as HTMLElement | null;
-      if (t?.closest('input, textarea, select, [contenteditable], dialog[open]')) return;
-      const onPage = !t || t === document.body;
-      if (!(root.contains(t) || (fullScreen && onPage))) return;
+    gameKeys(root, (ev) => {
       const k = ev.key.toLowerCase();
       if (!answered && (k === 'e' || k === 'p')) {
-        ev.preventDefault();
         guess(k);
-      } else if (answered && k === 'n') {
-        ev.preventDefault();
+        return true;
+      }
+      if (answered && !ev.repeat && [' ', 'enter', 'n'].includes(k)) {
         nextBtn.click();
+        return true;
       }
     });
 
@@ -279,8 +290,18 @@ const { attributes, tree, trainedOn, trainingErrors } = model as unknown as Mode
 </script>
 
 <style>
-  .iip {
-    margin-block: 2.5rem;
+  .iip:focus {
+    outline: none;
+  }
+  :global(.play-shell) .iip-dock {
+    position: sticky;
+    bottom: 0;
+    z-index: 5;
+    margin-inline: -0.75rem;
+    padding: 0.75rem;
+    background: color-mix(in srgb, var(--md-sys-color-surface) 82%, transparent);
+    -webkit-backdrop-filter: saturate(180%) blur(20px);
+    backdrop-filter: saturate(180%) blur(20px);
   }
   .iip-trait {
     box-shadow:

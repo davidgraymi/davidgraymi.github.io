@@ -38,6 +38,17 @@ const LEARNING_RATE = 1.6;
 /** How fast a model's past record is forgiven. */
 const FORGIVE = 0.93;
 
+/**
+ * How far back each level can look: the last n throws, and the last n throws
+ * with their results. Easy only counts how often you pick each throw, Medium
+ * also sees what follows your last one, and Hard gets all eight models.
+ */
+export const MEMORY = {
+  easy: { throws: [0], results: [] as number[] },
+  medium: { throws: [0, 1], results: [] as number[] },
+  hard: { throws: [0, 1, 2, 3, 4], results: [1, 2, 3] },
+};
+
 interface Expert {
   order: number;
   outcomes: boolean;
@@ -48,10 +59,15 @@ interface Expert {
 
 export class Learner {
   readonly rounds: Round[] = [];
-  private experts: Expert[] = [
-    ...[0, 1, 2, 3, 4].map((order) => ({ order, outcomes: false })),
-    ...[1, 2, 3].map((order) => ({ order, outcomes: true })),
-  ].map((e) => ({ ...e, counts: new Map(), score: 0 }));
+  private experts: Expert[];
+
+  constructor(memory: keyof typeof MEMORY = 'hard') {
+    const { throws, results } = MEMORY[memory];
+    this.experts = [
+      ...throws.map((order) => ({ order, outcomes: false })),
+      ...results.map((order) => ({ order, outcomes: true })),
+    ].map((e) => ({ ...e, counts: new Map(), score: 0 }));
+  }
 
   private context(e: Expert): string | null {
     if (this.rounds.length < e.order) return null;

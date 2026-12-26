@@ -1,6 +1,8 @@
 // DOM wiring for "Hidden fleet" (src/components/games/HiddenFleet.astro). The bot
 // is told only what its shots showed: `theirs.seen` and which of your ships sank.
-import { CELLS, FLEET, N, SUNK, UNKNOWN, aim, fire, randomFleet, ship, type Belief, type Level, type Ship } from './engine';
+import { gameBar } from '../bar';
+import { arrowsEnter } from '../keys';
+import { CELLS, N, SUNK, UNKNOWN, aim, fire, randomFleet, ship, type Belief, type Level, type Ship } from './engine';
 
 const BOT_MS = 750;
 const name = (c: number) => 'abcdefgh'[c % N] + (Math.floor(c / N) + 1);
@@ -19,7 +21,6 @@ export function mount(root: HTMLElement) {
   const status = $('[data-hf-status]');
   const odds = $<HTMLInputElement>('[data-hf-odds]');
   const count = $('[data-hf-count]');
-  const levelBtns = $$<HTMLButtonElement>('[data-hf-level]');
 
   let phase: Phase = 'setup';
   let level: Level = 'medium';
@@ -238,13 +239,8 @@ export function mount(root: HTMLElement) {
     theirCells[cursor].focus({ preventScroll: true });
   });
   odds.addEventListener('change', render);
-  levelBtns.forEach((b) =>
-    b.addEventListener('click', () => {
-      levelBtns.forEach((o) => o.setAttribute('aria-pressed', String(o === b)));
-      level = b.dataset.hfLevel as Level;
-    }),
-  );
-  $('[data-hf-new]').addEventListener('click', newGame);
+  arrowsEnter(root, () => (phase === 'setup' ? $('[data-hf-ship="you"]') : theirCells[cursor]));
+  gameBar(root, { onLevel: (l) => (level = l), onNew: newGame });
   newGame();
   $<HTMLButtonElement>('[data-hf-start]').disabled = false;
 }

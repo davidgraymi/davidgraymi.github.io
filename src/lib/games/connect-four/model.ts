@@ -246,3 +246,10 @@ function softmax(v: number[]): number[] {
 
 /** The model's move: argmax of the policy at the step it stopped on. */
 export const chosenColumn = (s: StepOutput) => s.policy.indexOf(Math.max(...s.policy));
+
+/** A column drawn at the odds the policy gives, so an unlikely move does turn up. Full columns have no odds. */
+export function sampledColumn(s: StepOutput, rand: () => number = Math.random): number {
+  let left = rand();
+  const c = s.policy.findIndex((p) => p > 0 && (left -= p) < 0);
+  return c < 0 ? chosenColumn(s) : c;
+}

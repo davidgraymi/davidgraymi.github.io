@@ -1,5 +1,7 @@
 ---
-// Reaction-time test: wait for the panel to light up, then respond as fast as possible.
+// Reaction-time test: wait for the panel to light up amber, then respond as fast as
+// possible. On Medium and Hard it first tries to fool you with blue.
+import GameBar from './GameBar.astro';
 const stats = [
   ['last', 'Last'],
   ['best', 'Best'],
@@ -8,17 +10,18 @@ const stats = [
 ---
 
 <div class="g-root" data-reaction>
+  <GameBar />
   <div
     role="button"
     tabindex="0"
     data-panel
     data-state="idle"
-    class="rx-pad g-tray grid min-h-80 cursor-pointer touch-manipulation select-none place-items-center p-8 text-center text-on-surface sm:min-h-96"
+    class="rx-pad g-tray mt-4 grid min-h-80 cursor-pointer touch-manipulation select-none place-items-center p-8 text-center text-on-surface sm:min-h-96"
   >
     <div>
-      <p data-heading class="g-num text-[clamp(2.25rem,7vw,3.75rem)] leading-none font-semibold tracking-[-0.035em]">Click to start</p>
+      <p data-heading class="g-num text-[clamp(2.25rem,7vw,3.75rem)] leading-none font-semibold tracking-[-0.035em]">Press to start</p>
       <p data-hint class="mt-4 min-h-6 text-[1.0625rem] opacity-75">
-        Wait for amber, then click, tap or press Space.
+        Wait for amber. Blue is a trick.
       </p>
     </div>
   </div>
@@ -59,6 +62,11 @@ const stats = [
       0 0 80px -10px color-mix(in srgb, var(--md-sys-color-primary) 70%, transparent);
     transition-duration: 0ms;
   }
+  .rx-pad[data-state='decoy'] {
+    background: var(--md-sys-color-secondary);
+    color: var(--md-sys-color-on-secondary);
+    transition-duration: 0ms;
+  }
   .rx-pad[data-state='early'] {
     background: var(--md-sys-color-error-container);
     color: var(--md-sys-color-on-error-container);
@@ -69,8 +77,18 @@ const stats = [
 </style>
 
 <script>
-  type State = 'idle' | 'waiting' | 'lit' | 'result' | 'early';
-  const BEST_KEY = 'reaction-best-ms';
+  import { gameBar, type Level } from '~/lib/games/bar';
+  import { gameKeys } from '~/lib/games/keys';
+
+  type State = 'idle' | 'waiting' | 'decoy' | 'lit' | 'result' | 'early';
+  /** Most blue flashes before the amber one, and how long each stays up. */
+  const DECOYS: Record<Level, { most: number; ms: number }> = {
+    easy: { most: 0, ms: 0 },
+    medium: { most: 1, ms: 700 },
+    hard: { most: 3, ms: 450 },
+  };
+  // Easy is the plain test, so it keeps the best time people already have.
+  const BEST_KEY: Record<Level, string> = { easy: 'reaction-best-ms', medium: 'reaction-best-ms:medium', hard: 'reaction-best-ms:hard' };
 
   document.querySelectorAll<HTMLElement>('[data-reaction]').forEach((root) => {
     const $ = (sel: string) => root.querySelector<HTMLElement>(sel)!;
@@ -82,9 +100,9 @@ const stats = [
     let state: State = 'idle';
     let timer = 0;
     let litAt = 0;
-    const recent: number[] = [];
-    let best = Number(localStorage.getItem(BEST_KEY)) || 0;
-    if (best) $('[data-stat="best"]').textContent = `${best} ms`;
+    let level: Level = 'medium';
+    let recent: number[] = [];
+    let best = 0;
 
     const show = (next: State, heading: string, sub: string, announce = heading) => {
       state = next;
@@ -95,9 +113,10 @@ const stats = [
     };
 
     const respond = () => {
-      if (state === 'waiting') {
+      if (state === 'waiting' || state === 'decoy') {
         clearTimeout(timer);
-        show('early', 'Too soon', 'Wait for amber. Click to try again.');
+        if (state === 'decoy') show('early', 'That was blue', 'Only amber counts. Press to try again.');
+        else show('early', 'Too soon', 'Wait for amber. Press to try again.');
       } else if (state === 'lit') {
         const ms = Math.round(performance.now() - litAt);
         recent.push(ms);
@@ -105,7 +124,7 @@ const stats = [
         if (!best || ms < best) {
           best = ms;
           try {
-            localStorage.setItem(BEST_KEY, String(ms));
+            localStorage.setItem(BEST_KEY[level], String(ms));
           } catch {
             // Storage unavailable (private mode); best still holds for this visit.
           }
@@ -114,25 +133,53 @@ const stats = [
         $('[data-stat="last"]').textContent = `${ms} ms`;
         $('[data-stat="best"]').textContent = `${best} ms`;
         $('[data-stat="avg"]').textContent = `${avg} ms`;
-        show('result', `${ms} ms`, 'Click to go again.', `${ms} milliseconds. Best ${best}, average ${avg}.`);
+        show('result', `${ms} ms`, 'Press to go again.', `${ms} milliseconds. Best ${best}, average ${avg}.`);
       } else {
-        show('waiting', 'Wait for amber…', 'Don’t jump the gun.');
-        timer = window.setTimeout(() => {
+        wait(Math.floor(Math.random() * (DECOYS[level].most + 1)), 1500 + Math.random() * 2500);
+      }
+    };
+
+    /** Hold for a while, then light up: blue while any decoys are left, amber after that. */
+    const wait = (decoys: number, ms: number) => {
+      show('waiting', 'Wait for amber…', 'Don’t jump the gun.');
+      timer = window.setTimeout(() => {
+        if (decoys) {
+          show('decoy', 'Blue', 'Not this one.');
+          timer = window.setTimeout(() => wait(decoys - 1, 700 + Math.random() * 1800), DECOYS[level].ms);
+        } else {
           show('lit', 'Now!', '');
           litAt = performance.now();
-        }, 1500 + Math.random() * 3500);
+        }
+      }, ms);
+    };
+
+    /** Back to the start screen, with this level's best. */
+    const reset = () => {
+      clearTimeout(timer);
+      recent = [];
+      try {
+        best = Number(localStorage.getItem(BEST_KEY[level])) || 0;
+      } catch {
+        best = 0;
       }
+      $('[data-stat="last"]').textContent = $('[data-stat="avg"]').textContent = '–';
+      $('[data-stat="best"]').textContent = best ? `${best} ms` : '–';
+      show('idle', 'Press to start', level === 'easy' ? 'Wait for amber, then press as fast as you can.' : 'Wait for amber. Blue is a trick.', '');
     };
 
     // pointerdown, not click: the press is the reaction, not the release.
     panel.addEventListener('pointerdown', (e) => {
       if (e.button === 0) respond();
     });
-    panel.addEventListener('keydown', (e) => {
-      if ((e.key === ' ' || e.key === 'Enter') && !e.repeat) {
-        e.preventDefault();
-        respond();
-      }
+    gameKeys(root, (e) => {
+      if (e.key !== ' ' && e.key !== 'Enter') return false;
+      if (!e.repeat) respond();
+      return true;
     });
+    gameBar(root, {
+      onLevel: (l) => (level = l),
+      onNew: reset,
+    });
+    reset();
   });
 </script>

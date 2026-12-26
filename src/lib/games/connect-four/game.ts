@@ -4,11 +4,18 @@
 //   - a bar over every column: the move head's probability for it
 //   - a ring by the status line: how ready it is to stop (it plays at 50%)
 //   - dots in the empty holes where its internal state moved most this step
+import { gameBar, startLevel, type Level } from '../bar';
+import { arrowsEnter, pageKeys } from '../keys';
 import { Board } from './board';
-import { chosenColumn, COLS, ROWS, type StepOutput } from './model';
+import { chosenColumn, COLS, K_MAX, sampledColumn, ROWS, type StepOutput } from './model';
 
 const WEIGHTS_URL = `${import.meta.env.BASE_URL.replace(/\/$/, '')}/games/connect-four/weights.f16.bin`;
 const BAR_MAX_REM = 3.1;
+/**
+ * How many steps it may think for. On Hard it stops when it is ready. On Easy it
+ * gets one, and plays a column at the odds it gives rather than its favorite.
+ */
+const STEPS: Record<Level, number> = { easy: 1, medium: 3, hard: K_MAX };
 
 const pct = (p: number) => (p >= 0.995 ? '100' : p < 0.005 ? '0' : (p * 100).toFixed(0));
 
@@ -25,10 +32,10 @@ export function mount(root: HTMLElement) {
   const ringLen = Number(ring.getAttribute('stroke-dasharray'));
   const stepEl = $<SVGTextElement>('[data-c4-step]');
   const statusEl = $<HTMLElement>('[data-c4-status]');
-  const firstBtns = $$<HTMLButtonElement>('[data-c4-first]');
-  const newBtn = $<HTMLButtonElement>('[data-c4-new]');
+  const second = $<HTMLInputElement>('[data-c4-second]');
 
   let board = new Board();
+  let level = startLevel(root);
   let humanFirst = true;
   let ready = false;
   let over = false;
@@ -132,7 +139,7 @@ export function mount(root: HTMLElement) {
       renderBoard(win);
       heats.forEach((h) => (h.style.opacity = '0'));
       if (!win) setStatus('A draw.', 'Board full.');
-      else if (who === 'human') setStatus('You win.', 'Not many people do.');
+      else if (who === 'human') setStatus('You win.', level === 'hard' ? 'Not many people do.' : 'Try the next level up.');
       else setStatus('The model wins.', 'Try again?');
       return true;
     }
@@ -155,14 +162,14 @@ export function mount(root: HTMLElement) {
     renderBoard();
     showStep(null);
     setStatus('Thinking');
-    worker.postMessage({ type: 'think', id: requestId, tokens: board.tokens() });
+    worker.postMessage({ type: 'think', id: requestId, tokens: board.tokens(), maxSteps: STEPS[level] });
   }
 
   function commitModelMove() {
     if (!thinking || !last) return;
     thinking = false;
     const s = last;
-    const c = chosenColumn(s);
+    const c = level === 'easy' ? sampledColumn(s) : chosenColumn(s);
     const r = board.play(c);
     heats.forEach((h) => (h.style.opacity = '0'));
     renderBoard();
@@ -190,24 +197,25 @@ export function mount(root: HTMLElement) {
   // ---- input ----
   colBtns.forEach((b, c) => b.addEventListener('click', () => humanPlay(c)));
   // Keys 1-7 work anywhere on the page while the board is on screen.
-  document.addEventListener('keydown', (e) => {
-    const t = e.target as HTMLElement;
-    if (e.metaKey || e.ctrlKey || e.altKey || t.closest('input, textarea, select, [contenteditable], dialog[open]'))
-      return;
-    const rect = root.getBoundingClientRect();
-    if (rect.bottom < 0 || rect.top > innerHeight) return;
+  pageKeys(root, (e) => {
     const n = Number(e.key);
-    if (n >= 1 && n <= COLS) {
-      e.preventDefault();
-      humanPlay(n - 1);
-    }
+    if (!(n >= 1 && n <= COLS)) return false;
+    humanPlay(n - 1);
+    return true;
   });
-  firstBtns.forEach((b) =>
-    b.addEventListener('click', () => {
-      firstBtns.forEach((o) => o.setAttribute('aria-pressed', String(o === b)));
-      humanFirst = b.dataset.c4First === 'human';
-      newGame();
+  // Arrows walk along the columns, as they do on every other board.
+  arrowsEnter(root, () => colBtns.find((b) => !b.disabled));
+  colBtns.forEach((b, c) =>
+    b.addEventListener('keydown', (e) => {
+      const d = { ArrowLeft: -1, ArrowRight: 1 }[e.key];
+      if (!d) return;
+      e.preventDefault();
+      for (let i = c + d; colBtns[i]; i += d) if (!colBtns[i].disabled) return colBtns[i].focus();
     }),
   );
-  newBtn.addEventListener('click', newGame);
+  second.addEventListener('change', () => {
+    humanFirst = !second.checked;
+    newGame();
+  });
+  gameBar(root, { onLevel: (l) => (level = l), onNew: newGame });
 }

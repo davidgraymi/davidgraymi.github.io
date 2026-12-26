@@ -4,7 +4,8 @@
  * "beat the solver" mode. Static markup only; the game itself is a separate
  * chunk imported when the panel nears the viewport.
  */
-import { MAX_ROBOTS, PRESETS } from '~/lib/games/route-the-robots/presets';
+import GameBar from './GameBar.astro';
+import { MAX_ROBOTS } from '~/lib/games/route-the-robots/presets';
 
 interface Props {
   id?: string;
@@ -26,29 +27,14 @@ const moves = [
 ];
 ---
 
-<section id={id} class="rtr g-root not-prose my-10" data-rtr aria-labelledby={`${id}-title`}>
-  <header class="text-center">
-    <p class="g-eyebrow" id={`${id}-title`}>Route the robots</p>
-    <p class="g-note mx-auto mt-1 max-w-xl text-[0.9375rem]">
-      Draw walls, drop up to six robots and their goals, then let a JavaScript LaCAM solver route them — or try to beat it by
-      hand.
-    </p>
-  </header>
+<section id={id} class="rtr g-root not-prose my-10" data-rtr aria-label="Route the robots, a path-finding puzzle against a LaCAM solver">
+  <GameBar />
 
-  <div class="mt-5 flex flex-col items-center gap-2" data-ui hidden>
-    <div class="g-seg justify-center" role="group" aria-label="Puzzle">
-      {
-        PRESETS.map((p) => (
-          <button type="button" class="g-seg-btn" data-preset={p.id} aria-pressed="false">
-            {p.name}
-          </button>
-        ))
-      }
-    </div>
-    <p class="g-note min-h-5 text-center" data-preset-blurb></p>
-  </div>
+  <div class="rtr-layout mt-3">
+  <div class="rtr-main mx-auto w-full">
+  <p class="rtr-blurb g-note min-h-5 text-center" data-preset-blurb></p>
 
-  <div class="g-tray mt-4 p-2.5 sm:p-3.5">
+  <div class="g-tray mt-2 p-2.5 sm:p-3.5">
     <div class="rtr-stage relative">
       <div
         class="rtr-board"
@@ -65,12 +51,13 @@ const moves = [
     </div>
     <noscript><p class="g-note mt-3">This puzzle needs JavaScript.</p></noscript>
   </div>
+  <p class="g-status mt-3 min-h-13 text-center" role="status" aria-live="polite" data-status></p>
+  </div>
 
-  <div data-ui hidden>
-    <p class="g-status mt-5 min-h-7 text-center" role="status" aria-live="polite" data-status></p>
+  <div class="rtr-side" data-ui hidden>
 
     <!-- Edit controls -->
-    <div class="g-card mt-4 grid gap-4 p-4 sm:p-5" data-panel="edit">
+    <div class="g-card grid gap-4 p-4" data-panel="edit">
       <div class="flex flex-wrap items-center gap-3" role="group" aria-label="Tool">
         <span class="g-eyebrow w-12">Tool</span>
         <div class="g-seg">
@@ -104,7 +91,7 @@ const moves = [
     </div>
 
     <!-- Watch controls -->
-    <div class="g-card mt-4 grid gap-4 p-4 sm:p-5" data-panel="watch" hidden>
+    <div class="g-card grid gap-4 p-4" data-panel="watch" hidden>
       <div class="flex items-center gap-4">
         <button type="button" class="g-btn g-btn-tonal w-24" data-action="toggle-play">Play</button>
         <label class="flex flex-1 items-center gap-3">
@@ -120,7 +107,7 @@ const moves = [
     </div>
 
     <!-- Manual play controls -->
-    <div class="g-card mt-4 grid gap-5 p-4 sm:grid-cols-[auto_1fr] sm:items-center sm:gap-7 sm:p-5" data-panel="play" hidden>
+    <div class="g-card grid grid-cols-[auto_1fr] items-center gap-4 p-3 sm:p-4" data-panel="play" hidden>
       <div class="rtr-pad" role="group" aria-label="Move the selected robot">
         {
           moves.map((m) => (
@@ -131,8 +118,11 @@ const moves = [
         }
       </div>
       <div class="grid gap-4">
+        <div class="flex flex-wrap gap-2">
+          <button type="button" class="g-btn" data-action="step" aria-keyshortcuts="Enter">Step</button>
+          <button type="button" class="g-btn g-btn-tonal" data-action="undo" aria-keyshortcuts="U">Undo</button>
+        </div>
         <div class="flex flex-wrap items-center gap-2" role="group" aria-label="Selected robot">
-          <span class="g-eyebrow mr-1">Robot</span>
           {
             robots.map((i) => (
               <button type="button" class="rtr-swatch" data-robot={i} aria-pressed="false">
@@ -143,16 +133,15 @@ const moves = [
             ))
           }
         </div>
-        <div class="flex flex-wrap gap-2">
-          <button type="button" class="g-btn" data-action="step" aria-keyshortcuts="Enter">Step</button>
-          <button type="button" class="g-btn g-btn-tonal" data-action="undo" aria-keyshortcuts="U">Undo</button>
-          <button type="button" class="g-btn g-btn-plain" data-action="restart">Restart</button>
-          <button type="button" class="g-btn g-btn-plain" data-action="edit">Edit board</button>
-        </div>
+      </div>
+      <div class="col-span-2 flex flex-wrap justify-center gap-x-3">
+        <button type="button" class="g-btn g-btn-plain" data-action="restart">Restart</button>
+        <button type="button" class="g-btn g-btn-plain" data-action="solve">Watch the solver</button>
+        <button type="button" class="g-btn g-btn-plain" data-action="edit">Edit board</button>
       </div>
     </div>
 
-    <dl class="g-card mt-4 grid grid-cols-3 gap-x-3 gap-y-5 px-4 py-5 text-center">
+    <dl class="g-card mt-4 grid grid-cols-3 gap-x-3 gap-y-3 px-4 py-4 text-center">
       <div class="flex flex-col-reverse">
         <dt class="g-stat-label">Solver makespan</dt>
         <dd class="g-stat-value text-[1.375rem]" data-stat="solver-makespan">—</dd>
@@ -195,6 +184,7 @@ const moves = [
       </ul>
     </details>
   </div>
+  </div>
 </section>
 
 <script>
@@ -230,6 +220,32 @@ const moves = [
     --rtr-3: light-dark(#047857, #34d399);
     --rtr-4: light-dark(#be123c, #fb7185);
     --rtr-5: light-dark(#4d7c0f, #a3e635);
+  }
+
+  /* The board on the left and its controls on the right once there is room, so
+     both are on screen together. The board's height limits its width. */
+  .rtr {
+    container-type: inline-size;
+  }
+  .rtr-main {
+    max-width: 44rem;
+  }
+  /* On a phone the room goes to the board, the pad and Step. */
+  @media (max-width: 640px) {
+    .play-shell .rtr-blurb {
+      display: none;
+    }
+  }
+  @container (min-width: 54rem) {
+    .rtr-layout {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 21rem;
+      gap: 1.25rem;
+      align-items: start;
+    }
+    .rtr-main {
+      max-width: clamp(24rem, (100dvh - 16.5rem) * 1.43, 44rem);
+    }
   }
 
   .rtr-board {
@@ -386,8 +402,8 @@ const moves = [
   /* D-pad for touch play */
   .rtr-pad {
     display: grid;
-    grid-template-columns: repeat(3, 3rem);
-    grid-template-rows: repeat(3, 3rem);
+    grid-template-columns: repeat(3, 2.75rem);
+    grid-template-rows: repeat(3, 2.75rem);
     grid-template-areas: '. up .' 'left wait right' '. down .';
     gap: 0.3rem;
     justify-content: center;

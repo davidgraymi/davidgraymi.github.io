@@ -60,3 +60,26 @@ test('the prediction is a probability distribution', () => {
     l.update({ you, bot: p.move });
   }
 });
+
+test('each level sees the patterns it says it does', () => {
+  const rate = (level: 'easy' | 'medium' | 'hard', next: (i: number) => Throw) => {
+    const rand = rng(11);
+    const l = new Learner(level);
+    let wins = 0;
+    for (let i = 0; i < 300; i++) {
+      const { move } = l.predict(rand);
+      const you = next(i);
+      if (outcome(move, you) === 1) wins++;
+      l.update({ you, bot: move });
+    }
+    return wins / 300;
+  };
+  // Rock, paper, scissors, over and over: no bias to count, but easy to follow.
+  const cycle = (i: number) => (i % 3) as Throw;
+  assert.ok(rate('easy', cycle) < 0.5);
+  assert.ok(rate('medium', cycle) > 0.8);
+  // Rock, rock, paper, paper: the last throw alone doesn't say what comes next.
+  const pairs = (i: number) => [0, 0, 1, 1][i % 4] as Throw;
+  assert.ok(rate('hard', pairs) > 0.8);
+  assert.ok(rate('hard', pairs) > rate('medium', pairs) + 0.1);
+});

@@ -10,6 +10,8 @@
  * Everything here is pure so it can be reasoned about (and tested) without a DOM.
  */
 
+import type { Level } from '../bar';
+
 export const WORD_LENGTH = 5;
 export const MAX_GUESSES = 6;
 
@@ -92,6 +94,25 @@ export function keyHints(guesses: readonly string[], answer: string): Map<string
   return keys;
 }
 
+/**
+ * Hard: every hint has to be used. Returns what a guess leaves out, or null if
+ * it fits everything the earlier guesses gave away.
+ */
+export function ignoredHint(guess: string, guesses: readonly string[], answer: string): string | null {
+  for (const old of guesses) {
+    const hints = score(old, answer);
+    const misplaced = hints.findIndex((h, i) => h === 'correct' && guess[i] !== old[i]);
+    if (misplaced >= 0) return `Letter ${misplaced + 1} has to be ${old[misplaced]}.`;
+    // Count copies, so a guess that proved two Es needs both of them.
+    const need = new Map<string, number>();
+    hints.forEach((h, i) => h !== 'absent' && need.set(old[i], (need.get(old[i]) ?? 0) + 1));
+    for (const [letter, n] of need) {
+      if ([...guess].filter((ch) => ch === letter).length < n) return `Your guess has to use ${n > 1 ? `${n} × ` : ''}${letter}.`;
+    }
+  }
+  return null;
+}
+
 export type Status = 'playing' | 'won' | 'lost';
 
 export function statusOf(guesses: readonly string[], answer: string): Status {
@@ -119,6 +140,8 @@ export interface Saved {
   /** The day the in-progress board belongs to. */
   day: number;
   guesses: string[];
+  /** Chosen before the first guess, and kept for the next day. */
+  level: Level;
   /** The last day already counted in the stats, so a reload never counts a game twice. */
   recordedDay: number | null;
   stats: Stats;
@@ -140,7 +163,7 @@ const isWord = (v: unknown): v is string => typeof v === 'string' && /^[A-Z]{5}$
 
 /** Parse whatever is in storage; anything malformed falls back to a fresh record. */
 export function parseSaved(raw: string | null, today: number): Saved {
-  const fresh: Saved = { version: 1, day: today, guesses: [], recordedDay: null, stats: emptyStats() };
+  const fresh: Saved = { version: 1, day: today, guesses: [], level: 'medium', recordedDay: null, stats: emptyStats() };
   if (!raw) return fresh;
   let data: Partial<Saved>;
   try {
@@ -166,6 +189,7 @@ export function parseSaved(raw: string | null, today: number): Saved {
     version: 1,
     day: today,
     guesses: sameDay ? data.guesses!.slice(0, MAX_GUESSES) : [],
+    level: data.level === 'easy' || data.level === 'hard' ? data.level : 'medium',
     recordedDay: isInt(data.recordedDay) ? data.recordedDay : null,
     stats,
   };
@@ -202,8 +226,8 @@ const EMOJI: Record<Hint, string> = { correct: '\u{1F7E7}', present: '\u{1F7E6}'
 
 export const SHARE_URL = 'https://davidmgray.com/play/wordlet';
 
-export function shareText(day: number, guesses: readonly string[], answer: string): string {
+export function shareText(day: number, guesses: readonly string[], answer: string, level: Level = 'medium'): string {
   const won = guesses.includes(answer);
   const grid = guesses.map((g) => score(g, answer).map((h) => EMOJI[h]).join('')).join('\n');
-  return `Wordlet #${day + 1} ${won ? guesses.length : 'X'}/${MAX_GUESSES}\n\n${grid}\n\n${SHARE_URL}`;
+  return `Wordlet #${day + 1} ${won ? guesses.length : 'X'}/${MAX_GUESSES}${level === 'medium' ? '' : ` ${level}`}\n\n${grid}\n\n${SHARE_URL}`;
 }

@@ -154,12 +154,21 @@ The games are the one place that leaves Workbench on purpose. They should feel l
 | `.g-veil` | Frosted glass (`saturate(180%) blur(20px)`) | Start, pause and game-over overlays |
 | `.g-btn` (+ `-tonal`, `-plain`, `-sm`, `-block`) | 44px pill that presses down to 96% | One filled button per state; the others tonal or plain |
 | `.g-seg` > `.g-seg-btn` | Segmented control; the pressed segment lifts on a white pill | Any either/or choice. Works with `aria-pressed` or `.active` |
+| `.g-bar` (`GameBar.astro`) | Easy / Medium / Hard on the left, New game on the right | The top of every game |
 | `.g-icon-btn`, `.g-key` | Round toolbar button; keycap for on-screen pads | |
 | `.g-range`, `.g-switch` | iOS slider and switch | Set `--g-range-pct` for the WebKit fill |
 | `.g-stats` > `.g-stat-value` / `.g-stat-label` | Big tabular number over a small label | Scores, clocks, solver stats |
 | `.g-title`, `.g-eyebrow`, `.g-status`, `.g-note`, `.g-spec`, `.g-kbd`, `.g-tag` | Type and small parts | `.g-status` is the one live sentence under the board |
 
 Rules: no mono labels or ruled grids inside a game; mono only on genuine data views (the ID3 tree). Numbers use `.g-num` (tabular). Text comes in with `.g-appear`. The player (`layouts/Play.astro`) has a frosted toolbar with a centred title, and "How to play" is a sheet that rises over a blurred stage.
+
+### Same controls everywhere
+
+- Every game starts on Medium, and changing the level always starts a new game. The daily Wordlet locks its level after the first guess and has no New game.
+- `N` starts a new game in the player. Real-time games go back to their start screen. In real-time games `Space`, `P` or `Esc` pauses and `Space`, `Enter` or `P` resumes. (Beat the bot drops with `Space`, so only `P` and `Esc` pause there.)
+- Arrow keys go straight to the board in the player; `Enter` plays the square. On touch you tap, drag or swipe, or use on-screen buttons.
+- From top to bottom: bar, score, board, one status line, then Pause or an option as a `.g-switch`. Extras go last, and only they may fall below the fold.
+- In an article a game takes keys only while focus is inside it.
 
 ## Page patterns
 

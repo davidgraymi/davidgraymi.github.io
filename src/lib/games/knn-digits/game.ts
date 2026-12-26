@@ -1,10 +1,17 @@
 // DOM wiring for the "Draw a digit" game (src/components/games/DrawADigit.astro).
 // Loaded on demand when the panel nears the viewport.
+import { gameBar, type Level } from '../bar';
+import { arrowsEnter } from '../keys';
 import { classify, MAX_LEVEL, parseDataset, PIXELS, SIDE, toMnist, type Dataset, type Prediction } from './knn';
 
 const DATA_URL = `${import.meta.env.BASE_URL.replace(/\/$/, '')}/games/knn-digits/mnist-subset.bin`;
 const LINE_WIDTH = 22; // in pad pixels (280 wide); about 2px once scaled to MNIST
 const KEY_STEP = 10;
+/** How many of the five nearest training digits must be the one asked for. Easy only needs the vote. */
+const JUDGES = 5;
+const AGREE: Record<Level, number> = { easy: 0, medium: 4, hard: JUDGES };
+/** A pause this long after a stroke means you are done, so a 5 isn't judged before its hat. */
+const JUDGE_MS = 800;
 
 /** Resolves any CSS colour (including light-dark()) to RGB via a 1px canvas. */
 function rgbOf(el: Element): [number, number, number] {
@@ -48,6 +55,10 @@ export function mount(root: HTMLElement) {
   const emptyEl = $<HTMLElement>('[data-knn-empty]');
   const statusEl = $<HTMLElement>('[data-knn-status]');
   const live = $<HTMLElement>('[data-knn-live]');
+  const askEl = $<HTMLElement>('[data-knn-ask]');
+  const verdictEl = $<HTMLElement>('[data-knn-verdict]');
+  const readEl = $<HTMLElement>('[data-knn-score="read"]');
+  const streakEl = $<HTMLElement>('[data-knn-score="streak"]');
   const template = document.getElementById('knn-neighbour-template') as HTMLTemplateElement;
 
   const ctx = pad.getContext('2d', { willReadFrequently: true })!;
@@ -57,6 +68,65 @@ export function mount(root: HTMLElement) {
   let exampleNote = '';
   let exampleIndex = Math.floor(Math.random() * 30);
   let frame = 0;
+
+  // ---- the game: draw the digit it asks for, until the classifier reads it ----
+  let level: Level = 'medium';
+  let ask = 0;
+  let read = 0;
+  let streak = 0;
+  let missed = false;
+  /** The drawing on the pad is finished with, so the next stroke starts a new one. */
+  let stale = false;
+  let judging = 0;
+  const RULE: Record<Level, string> = {
+    easy: 'It has to win the vote.',
+    medium: `${AGREE.medium} of the ${JUDGES} nearest have to agree.`,
+    hard: `All ${JUDGES} nearest have to agree.`,
+  };
+
+  function nextAsk() {
+    ask = (ask + 1 + Math.floor(Math.random() * 9)) % 10; // never the same one twice running
+    askEl.textContent = String(ask);
+  }
+  function showScore() {
+    readEl.textContent = String(read);
+    streakEl.textContent = String(streak);
+  }
+  function newGame() {
+    read = streak = 0;
+    showScore();
+    nextAsk();
+    clear();
+    verdictEl.textContent = `Draw a ${ask}. ${RULE[level]}`;
+  }
+  function strokeStart() {
+    clearTimeout(judging);
+    if (stale) clear();
+  }
+  function strokeEnd() {
+    clearTimeout(judging);
+    judging = window.setTimeout(judge, JUDGE_MS);
+  }
+  function judge() {
+    if (!query || !data || stale) return;
+    // Always the same five judges, wherever the slider is.
+    const p = classify(data.train, query, JUDGES);
+    const agree = p.neighbours.filter((n) => n.digit.label === ask).length;
+    if (p.label === ask && agree >= AGREE[level]) {
+      const was = ask;
+      read++;
+      streak = missed ? 1 : streak + 1;
+      missed = false;
+      stale = true;
+      nextAsk();
+      showScore();
+      verdictEl.textContent = `That's a ${was}, say ${agree} of ${JUDGES}. Now draw a ${ask}.`;
+      return;
+    }
+    missed = true;
+    verdictEl.textContent =
+      p.label === ask ? `A ${ask}, but only ${agree} of ${JUDGES} agree. Add to it or clear.` : `That looks like a ${p.label}. Add to it or clear.`;
+  }
 
   // ---- drawing ----
   function setInk() {
@@ -82,6 +152,13 @@ export function mount(root: HTMLElement) {
   }
 
   function clear() {
+    clearTimeout(judging);
+    if (missed) {
+      missed = false;
+      streak = 0;
+      showScore();
+    }
+    stale = false;
     ctx.clearRect(0, 0, pad.width, pad.height);
     exampleNote = '';
     query = null;
@@ -183,6 +260,7 @@ export function mount(root: HTMLElement) {
     pad.setPointerCapture(e.pointerId);
     pad.focus({ preventScroll: true });
     drawing = true;
+    strokeStart();
     setInk();
     [px, py] = toPad(e);
     dot(px, py);
@@ -205,6 +283,7 @@ export function mount(root: HTMLElement) {
     drawing = false;
     update();
     announce();
+    strokeEnd();
   };
   pad.addEventListener('pointerup', end);
   pad.addEventListener('pointercancel', end);
@@ -245,6 +324,7 @@ export function mount(root: HTMLElement) {
       e.preventDefault();
       penDown = !penDown;
       if (penDown) {
+        strokeStart();
         setInk();
         dot(kx, ky);
         inked();
@@ -252,20 +332,25 @@ export function mount(root: HTMLElement) {
       } else {
         update();
         announce();
+        strokeEnd();
       }
       placeCursor();
     } else if (e.key === 'Delete' || e.key === 'Backspace' || e.key === 'Escape') {
       e.preventDefault();
       penDown = false;
       placeCursor();
-      clear();
+      wipe();
       live.textContent = 'Cleared';
     }
   });
 
   // ---- controls ----
-  clearBtn.addEventListener('click', () => {
+  const wipe = () => {
     clear();
+    verdictEl.textContent = `Draw a ${ask}. ${RULE[level]}`;
+  };
+  clearBtn.addEventListener('click', () => {
+    wipe();
     live.textContent = 'Cleared';
   });
 
@@ -281,6 +366,9 @@ export function mount(root: HTMLElement) {
 
   exampleBtn.addEventListener('click', () => {
     if (!data) return;
+    // An example is for looking at: it isn't judged, and your next stroke replaces it.
+    clearTimeout(judging);
+    stale = true;
     const ex = data.examples[exampleIndex++ % data.examples.length];
     // Show the 28x28 test digit full-size on the pad, but classify its
     // original pixels: it is already in MNIST format, and re-cropping the
@@ -301,6 +389,7 @@ export function mount(root: HTMLElement) {
     exampleNote = ` · MNIST test digit labelled ${ex.label}`;
     render();
     announce();
+    verdictEl.textContent = `Just an example. Your turn: draw a ${ask}.`;
   });
 
   // ---- theme changes: recolour the existing ink and thumbnails ----
@@ -333,5 +422,10 @@ export function mount(root: HTMLElement) {
       statusEl.classList.add('text-error');
     });
 
-  render();
+  arrowsEnter(root, () => pad);
+  gameBar(root, {
+    onLevel: (l) => (level = l),
+    onNew: newGame,
+  });
+  newGame();
 }

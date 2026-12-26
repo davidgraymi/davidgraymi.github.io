@@ -4,13 +4,21 @@
  * The markup ships with the page; the game code and the ~300 KB training set
  * load only when the panel scrolls near the viewport.
  */
+import GameBar from './GameBar.astro';
+
 const K_DEFAULT = 5;
 const digits = Array.from({ length: 10 }, (_, d) => d);
 ---
 
 <figure class="knn-game g-root not-prose my-10" data-knn-game data-k={K_DEFAULT}>
-  <div class="grid gap-5 sm:grid-cols-2">
-    <div>
+  <GameBar />
+  <div class="mt-4 grid gap-5 sm:grid-cols-2">
+    <div class="knn-side mx-auto w-full">
+      <dl class="g-stats mb-3">
+        <div class="flex flex-col-reverse"><dt class="g-stat-label">Draw a</dt><dd class="g-stat-value text-primary" data-knn-ask>–</dd></div>
+        <div class="flex flex-col-reverse"><dt class="g-stat-label">Read</dt><dd class="g-stat-value" data-knn-score="read">0</dd></div>
+        <div class="flex flex-col-reverse"><dt class="g-stat-label">Streak</dt><dd class="g-stat-value" data-knn-score="streak">0</dd></div>
+      </dl>
       <div class="g-well aspect-square w-full rounded-[1.75rem] shadow-[var(--g-lift)]">
         <canvas
           data-knn-pad
@@ -32,14 +40,15 @@ const digits = Array.from({ length: 10 }, (_, d) => d);
           aria-hidden="true"
           class="pointer-events-none absolute inset-0 grid place-items-center p-6 text-center text-[1.0625rem] font-medium text-on-surface-variant"
         >
-          Draw 0 to 9, large and centred
+          Large and centred works best
         </p>
       </div>
       <p id="knn-pad-help" class="sr-only">
         Draw with a mouse, finger or pen. With the keyboard: arrow keys move the pen, Space puts it down or lifts it,
         Delete clears.
       </p>
-      <div class="mt-4 flex flex-wrap justify-center gap-2">
+      <p class="g-status mt-3 min-h-13 text-center" aria-live="polite" data-knn-verdict></p>
+      <div class="mt-1 flex flex-wrap justify-center gap-2">
         <button type="button" class="g-btn g-btn-tonal" data-knn-clear>Clear</button>
         <button type="button" class="g-btn g-btn-tonal" data-knn-example disabled>Try a test digit</button>
       </div>
@@ -156,6 +165,10 @@ const digits = Array.from({ length: 10 }, (_, d) => d);
 </script>
 
 <style>
+  /* The pad, what it read and Clear stay on one screen. */
+  .knn-side {
+    max-width: clamp(15rem, 100dvh - 22rem, 27rem);
+  }
   .knn-pixelated {
     image-rendering: pixelated;
   }

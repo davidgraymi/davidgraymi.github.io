@@ -56,14 +56,14 @@ const widths: Record<Game['width'], string> = {
     </header>
 
     <main id="main" class="play-stage flex-1 overflow-y-auto overscroll-contain">
-      <div class="grid min-h-full place-items-center px-3 py-6 sm:px-6 sm:py-10">
+      <div class="grid min-h-full place-items-center px-3 py-3 sm:px-6 sm:py-6">
         <div class:list={['play-game g-appear w-full', widths[game.width]]}>
           <slot />
         </div>
       </div>
     </main>
 
-    <dialog data-howto aria-labelledby="howto-eyebrow howto-title" class="play-sheet m-auto w-[92vw] max-w-md p-0 text-on-surface">
+    <dialog data-howto aria-labelledby="howto-eyebrow howto-title" class="play-sheet m-auto max-h-[92dvh] w-[92vw] max-w-md overflow-y-auto p-0 text-on-surface">
       <form method="dialog" class="absolute top-4 right-4">
         <button class="g-icon-btn" aria-label="Close">
           <Icon name="close" size={15} />
@@ -74,6 +74,7 @@ const widths: Record<Game['width'], string> = {
         <h2 id="howto-title" class="mt-1 pr-10 text-[1.75rem] leading-tight font-semibold tracking-[-0.025em]">{game.title}</h2>
         <div class="mt-4 space-y-3 text-[0.9375rem] leading-relaxed text-on-surface-variant">
           {game.howTo.map((p) => <p>{p}</p>)}
+          <p><strong class="font-semibold text-on-surface">Difficulty.</strong> {game.levels}</p>
         </div>
         <div class="mt-7 grid gap-2">
           <form method="dialog">
@@ -110,6 +111,13 @@ const widths: Record<Game['width'], string> = {
     margin-block: 0;
   }
 
+  /* On a phone or a small laptop the footnote gives its room to the game. */
+  @media (max-height: 760px) {
+    .play-game .g-spec {
+      display: none;
+    }
+  }
+
   /* Toolbar: frosted, with a hairline only once the stage scrolls under it. */
   .play-bar {
     box-shadow: 0 0.5px 0 transparent;
@@ -138,7 +146,6 @@ const widths: Record<Game['width'], string> = {
      Entry only: closing is instant, which also avoids top-layer exit quirks. */
   .play-sheet {
     position: fixed;
-    overflow: visible;
     border-radius: 1.75rem;
     background: color-mix(in srgb, var(--md-sys-color-surface-container-low) 94%, transparent);
     -webkit-backdrop-filter: saturate(180%) blur(30px);

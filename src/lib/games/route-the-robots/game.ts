@@ -3,6 +3,8 @@
  * "beat the solver" mode. Loaded lazily by RouteTheRobots.astro once the
  * widget scrolls into view.
  */
+import { gameBar, type Level } from '../bar';
+import { gameKeys, inPlayer } from '../keys';
 import { HEIGHT, MAX_ROBOTS, PRESETS, WIDTH, type Preset } from './presets';
 import { neighbours, planCosts, solve, type Problem, type SolveResult } from './solver';
 
@@ -131,7 +133,7 @@ export function mount(root: HTMLElement) {
   function invalidate() {
     solution = null;
     presetId = null;
-    renderPresets();
+    renderBlurb();
   }
 
   function loadPreset(p: Preset) {
@@ -143,10 +145,19 @@ export function mount(root: HTMLElement) {
     active = 0;
     solution = null;
     presetId = p.id;
-    setMode('edit');
-    presetBlurb.textContent = p.blurb;
-    renderPresets();
-    say(`Loaded “${p.name}”. ${p.robots.length} robots.`);
+    renderBlurb();
+    // The player opens ready to play. In a write-up the board opens for editing.
+    if (inPlayer()) startPlay();
+    else {
+      setMode('edit');
+      say(`Loaded “${p.name}”. ${p.robots.length} robots.`);
+    }
+  }
+
+  /** The first puzzle at a level, or the one after the puzzle on the board. */
+  function puzzle(level: Level, after = '') {
+    const at = PRESETS.filter((p) => p.level === level);
+    loadPreset(at[(at.findIndex((p) => p.id === after) + 1) % at.length]);
   }
 
   // ---- editing -----------------------------------------------------------
@@ -288,8 +299,8 @@ export function mount(root: HTMLElement) {
     if (!ids.includes(selected)) selected = ids[0];
     finished = false;
     setMode('play');
-    const target = solution!.ok ? ` The solver needs makespan ${solution!.makespan}, sum of costs ${solution!.sumOfCosts}.` : '';
-    say(`Your turn. Pick a robot, choose a move for it, then press Step.${target}`);
+    const target = solution!.ok ? ` The solver needs ${solution!.makespan} steps.` : '';
+    say(`Give each robot a move, then press Step.${target}`);
   }
 
   // ---- manual play -------------------------------------------------------
@@ -529,13 +540,9 @@ export function mount(root: HTMLElement) {
     $<HTMLButtonElement>('[data-action="remove"]').textContent = `Remove robot ${active + 1}`;
   }
 
-  function renderPresets() {
-    $$<HTMLButtonElement>('[data-preset]').forEach((b) => {
-      const on = b.dataset.preset === presetId;
-      b.classList.toggle('active', on);
-      b.setAttribute('aria-pressed', String(on));
-    });
-    if (!presetId) presetBlurb.textContent = 'Your own puzzle. Draw walls, then place a start and goal for each robot.';
+  function renderBlurb() {
+    const p = PRESETS.find((x) => x.id === presetId);
+    presetBlurb.textContent = p ? `${p.name}. ${p.blurb}` : 'Your own puzzle. Draw walls, then place a start and goal for each robot.';
   }
 
   function renderStats() {
@@ -604,12 +611,14 @@ export function mount(root: HTMLElement) {
     else queue(v - from);
   }
 
-  board.addEventListener('keydown', (e) => {
+  // Keys work anywhere in the player, and inside the game in a write-up.
+  gameKeys(root, (e) => {
+    if ((e.target as Element).closest('input')) return false; // the timeline moves itself
     const key = e.key;
     if (/^[1-6]$/.test(key)) {
       const i = Number(key) - 1;
       if (mode === 'play') {
-        if (!ids().includes(i)) return;
+        if (!ids().includes(i)) return false;
         selected = i;
         cursor = now()[ids().indexOf(i)];
         say(`Robot ${i + 1} selected.`);
@@ -617,49 +626,48 @@ export function mount(root: HTMLElement) {
         setActive(i);
         say(`Robot ${i + 1} selected.`);
       }
-      e.preventDefault();
       render();
-      return;
+      return true;
     }
     if (mode === 'edit') {
       if (key in DIRS) {
         const d = DIRS[key];
         const to = cursor + d;
         if (to >= 0 && to < CELLS && (Math.abs(d) === WIDTH || rowOf(to) === rowOf(cursor))) cursor = to;
-        e.preventDefault();
         render();
+        return true;
       } else if (key === 'Enter' || key === ' ') {
         paint = null;
         apply(cursor);
-        e.preventDefault();
+        return true;
       } else if (TOOL_KEYS[key.toLowerCase()]) {
         setTool(TOOL_KEYS[key.toLowerCase()]);
         say(`${tool[0].toUpperCase()}${tool.slice(1)} tool.`);
-        e.preventDefault();
+        return true;
       }
     } else if (mode === 'play') {
       if (key in DIRS) {
         queue(DIRS[key]);
-        e.preventDefault();
+        return true;
       } else if (key === '.') {
         queue('wait');
-        e.preventDefault();
+        return true;
       } else if (key === 'Enter' || key === ' ') {
         step();
-        e.preventDefault();
+        return true;
       } else if (key === 'Backspace' || key.toLowerCase() === 'u') {
         undo();
-        e.preventDefault();
+        return true;
       }
     } else if (mode === 'watch') {
       if (key === ' ' || key === 'Enter') {
         watching ? stopWatch() : playWatch();
-        e.preventDefault();
+        return true;
       } else if (key === 'ArrowLeft' || key === 'ArrowRight') {
         stopWatch();
         watchT = Math.max(0, Math.min(Number(scrub.max), Math.round(watchT) + (key === 'ArrowLeft' ? -1 : 1)));
         render();
-        e.preventDefault();
+        return true;
       }
     }
   });
@@ -667,11 +675,6 @@ export function mount(root: HTMLElement) {
   root.addEventListener('click', (e) => {
     const btn = (e.target as Element).closest<HTMLButtonElement>('button');
     if (!btn || !root.contains(btn)) return;
-    if (btn.dataset.preset) {
-      const p = PRESETS.find((x) => x.id === btn.dataset.preset);
-      if (p) loadPreset(p);
-      return;
-    }
     if (btn.dataset.tool) {
       setTool(btn.dataset.tool as Tool);
       return;
@@ -749,5 +752,18 @@ export function mount(root: HTMLElement) {
   root.querySelector('[data-loading]')?.remove();
   $$('[data-ui]').forEach((el) => (el.hidden = false));
   setTool('wall');
-  loadPreset(PRESETS[0]);
+  let level: Level = 'medium';
+  let lastPuzzle = '';
+  const deal = () => {
+    puzzle(level, lastPuzzle);
+    lastPuzzle = presetId ?? '';
+  };
+  gameBar(root, {
+    onLevel: (l) => {
+      level = l;
+      lastPuzzle = '';
+    },
+    onNew: deal,
+  });
+  deal();
 }

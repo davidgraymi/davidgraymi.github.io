@@ -1,36 +1,20 @@
 ---
 /**
- * "Pong": a match against a small policy network, at any of four points in its
+ * "Pong": a match against a small policy network, at any of three points in its
  * training. Below the court is everything it sees and the action it picks, live.
  * Markup ships with the page; the code and weights load when the game nears the
  * viewport.
  */
+import GameBar from './GameBar.astro';
 import { ACTIONS, INPUTS } from '~/lib/games/pong/engine';
-const levels = [
-  { id: 'untrained', label: 'Untrained' },
-  { id: 'early', label: 'Early' },
-  { id: 'later', label: 'Later' },
-  { id: 'trained', label: 'Trained' },
-];
 const glyphs = ['↑', '·', '↓'];
 ---
 
 <section class="pong g-root not-prose my-12" data-pong aria-label="Pong against a policy network">
-  <div class="mx-auto max-w-[38rem]">
-    <div class="flex items-center justify-between gap-2">
-      <div class="g-seg" role="group" aria-label="How much training the network has had">
-        {
-          levels.map((l) => (
-            <button type="button" class="g-seg-btn max-sm:px-2.5" data-pong-level={l.id} aria-pressed={l.id === 'trained' ? 'true' : 'false'}>
-              {l.label}
-            </button>
-          ))
-        }
-      </div>
-      <button type="button" class="g-btn g-btn-plain max-sm:text-[0.875rem]" data-pong-new>New game</button>
-    </div>
+  <div class="pong-fit mx-auto">
+    <GameBar />
 
-    <dl class="mt-6 grid grid-cols-2 text-center">
+    <dl class="mt-4 grid grid-cols-2 text-center">
       <div class="flex flex-col-reverse">
         <dt class="g-stat-label">You</dt>
         <dd class="g-stat-value text-[2.25rem]" data-pong-score="left">0</dd>
@@ -52,7 +36,7 @@ const glyphs = ['↑', '·', '↓'];
       </div>
     </div>
 
-    <div class="mt-5 flex min-h-11 items-center justify-between gap-3">
+    <div class="mt-4 flex min-h-11 items-center justify-between gap-3">
       <p class="g-status min-w-0" data-pong-status aria-live="polite"></p>
       <button type="button" class="g-btn g-btn-tonal g-btn-sm shrink-0" data-pong-pause disabled>Pause</button>
     </div>
@@ -101,6 +85,10 @@ const glyphs = ['↑', '·', '↓'];
 </script>
 
 <style>
+  /* As big as the screen allows with the score and status still in view. */
+  .pong-fit {
+    max-width: clamp(20rem, (100dvh - 21rem) * 1.333, 38rem);
+  }
   .pong-canvas {
     touch-action: none;
     cursor: ns-resize;

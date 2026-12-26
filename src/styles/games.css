@@ -270,6 +270,31 @@
     border-radius: 999px;
     background: var(--g-fill);
   }
+  /* The bar on top of a game. Where a short screen makes the board narrower than
+     the bar, the bar keeps its width and stays centred over it. */
+  .g-bar {
+    --bar: max(100%, min(20rem, 100vw - 2rem));
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    width: var(--bar);
+    margin-inline: calc((100% - var(--bar)) / 2);
+  }
+  .g-bar .g-seg {
+    flex-wrap: nowrap;
+  }
+  .g-bar .g-btn {
+    white-space: nowrap;
+  }
+  @media (max-width: 359px) {
+    .g-bar .g-seg-btn {
+      padding-inline: 0.65rem;
+    }
+    .g-bar .g-btn {
+      padding-inline: 0.4rem;
+    }
+  }
   .g-seg-btn {
     min-height: 34px;
     padding: 0 0.95rem;
@@ -284,7 +309,11 @@
       color 220ms var(--g-ease),
       box-shadow 220ms var(--g-ease);
   }
-  .g-seg-btn:hover {
+  .g-seg-btn:disabled {
+    opacity: 0.55;
+    cursor: default;
+  }
+  .g-seg-btn:not(:disabled):hover {
     color: var(--md-sys-color-on-surface);
   }
   /* Selected: a lifted pill, darker text and a heavier weight, so the state

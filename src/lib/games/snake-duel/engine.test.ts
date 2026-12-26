@@ -1,7 +1,7 @@
 // Run with: node --test src/lib/games/snake-duel/engine.test.ts
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { N, PARAMS, TARGET, choose, features, newDuel, next, step, winner, type Dir, type Duel } from './engine.ts';
+import { N, PARAMS, TARGET, choose, features, impulse, newDuel, next, step, winner, type Dir, type Duel } from './engine.ts';
 import weights from './weights.json' with { type: 'json' };
 
 const rng = (seed: number) => () => ((seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) >>> 8) / 2 ** 24;
@@ -66,4 +66,11 @@ test('the agent beats a greedy player most of the time', () => {
     if (winner(g) === 1) wins++;
   }
   assert.ok(wins >= 45, `won ${wins} of 60`);
+});
+
+test('on Easy it still never picks a move that crashes when another is open', () => {
+  const g = duel([at(N - 1, 5), at(N - 2, 5), at(N - 3, 5)], 0, [at(3, 3), at(2, 3)], 0);
+  const { dir, values } = impulse(weights.w, g, 0);
+  assert.equal(values[0], null);
+  assert.notEqual(values[dir], null);
 });

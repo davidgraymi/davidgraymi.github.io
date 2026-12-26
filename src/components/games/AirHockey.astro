@@ -5,30 +5,21 @@
  * expects the puck to reach its end. Markup ships with the page; the code and
  * weights load when the game nears the viewport.
  */
+import GameBar from './GameBar.astro';
 ---
 
 <section class="ah g-root not-prose my-12" data-ah aria-label="Air hockey against a reinforcement-learning agent">
-  <div class="ah-fit mx-auto">
-    <div class="flex items-center justify-between gap-3">
-      <label class="flex min-h-11 cursor-pointer items-center gap-2.5 text-[0.875rem] text-on-surface-variant">
-        <input type="checkbox" class="g-switch" data-ah-hint checked />
-        Show its forecast
-      </label>
-      <button type="button" class="g-btn g-btn-plain" data-ah-new>New game</button>
+  <div class="mx-auto max-w-[25rem]">
+    <GameBar />
+
+    <!-- What just happened sits between the scores, so the table gets the height. -->
+    <div class="mt-3 grid min-h-11 grid-cols-[1fr_auto_1fr] items-center gap-2">
+      <p class="flex items-baseline gap-2"><span class="g-eyebrow">You</span><span class="g-stat-value" data-ah-score="human">0</span></p>
+      <p class="max-w-56 text-center text-[0.875rem] leading-snug font-medium" data-ah-status aria-live="polite"></p>
+      <p class="flex flex-row-reverse items-baseline gap-2"><span class="g-eyebrow">Agent</span><span class="g-stat-value text-primary" data-ah-score="agent">0</span></p>
     </div>
 
-    <dl class="mt-4 grid grid-cols-2 text-center">
-      <div class="flex flex-col-reverse">
-        <dt class="g-stat-label">You</dt>
-        <dd class="g-stat-value text-[2rem]" data-ah-score="human">0</dd>
-      </div>
-      <div class="flex flex-col-reverse">
-        <dt class="g-stat-label">Agent</dt>
-        <dd class="g-stat-value text-[2rem] text-primary" data-ah-score="agent">0</dd>
-      </div>
-    </dl>
-
-    <div class="g-tray relative mt-3 overflow-hidden p-2.5 sm:p-3">
+    <div class="ah-fit g-tray relative mx-auto mt-2 overflow-hidden p-2.5 sm:p-3">
       <div class="g-well rounded-[1.2rem]">
         <canvas class="ah-canvas block aspect-5/8 w-full" data-ah-canvas role="img" aria-label="The table. The agent defends the top, you defend the bottom."></canvas>
       </div>
@@ -39,12 +30,14 @@
       </div>
     </div>
 
-    <div class="mt-5 flex min-h-11 items-center justify-between gap-3">
-      <p class="g-status min-w-0" data-ah-status aria-live="polite"></p>
+    <div class="mt-3 flex min-h-11 items-center justify-between gap-3">
+      <label class="flex min-h-11 cursor-pointer items-center gap-2.5 text-[0.875rem] text-on-surface-variant">
+        <input type="checkbox" class="g-switch" data-ah-hint checked />
+        Show its forecast
+      </label>
       <button type="button" class="g-btn g-btn-tonal g-btn-sm shrink-0" data-ah-pause disabled>Pause</button>
     </div>
-
-    <p class="g-spec mt-4"><span>210 weights</span><span>Trained in this physics</span><span>Speed-limited</span></p>
+    <p class="g-spec mt-2"><span>210 weights</span><span>Trained in this physics</span><span>Speed-limited</span></p>
   </div>
 </section>
 
@@ -65,7 +58,7 @@
 <style>
   /* As big as the screen allows with the score and status still in view. */
   .ah-fit {
-    max-width: clamp(18rem, (100dvh - 19rem) * 0.625, 25rem);
+    max-width: clamp(13rem, (100dvh - 18rem) * 0.625 + 20px, 25rem);
   }
   .ah-canvas {
     touch-action: none;
