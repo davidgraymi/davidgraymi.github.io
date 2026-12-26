@@ -1,0 +1,271 @@
+---
+/**
+ * "Hidden fleet": find the bot's four ships before it finds yours. The bot counts
+ * every layout that fits its shots, and the tint over your board is that count.
+ * Markup ships with the page; the code loads when the game nears the viewport,
+ * and the counting runs in a Web Worker.
+ */
+import { CELLS, FLEET, N } from '~/lib/games/hidden-fleet/engine';
+
+const levels = [
+  { id: 'easy', label: 'Easy' },
+  { id: 'medium', label: 'Medium' },
+  { id: 'hard', label: 'Hard' },
+];
+const cells = Array.from({ length: CELLS }, (_, c) => ({ c, style: `grid-area:${Math.floor(c / N) + 1}/${(c % N) + 1}` }));
+---
+
+<section class="hf g-root not-prose my-12" data-hf data-phase="setup" aria-label="Hidden fleet against a bot that counts layouts">
+  <div class="hf-fit mx-auto">
+    <div class="flex items-center justify-between gap-3">
+      <div class="g-seg" role="group" aria-label="Difficulty">
+        {
+          levels.map((l) => (
+            <button type="button" class="g-seg-btn" data-hf-level={l.id} aria-pressed={l.id === 'medium' ? 'true' : 'false'}>
+              {l.label}
+            </button>
+          ))
+        }
+      </div>
+      <button type="button" class="g-btn g-btn-plain" data-hf-new>New game</button>
+    </div>
+
+    <div class="hf-boards mt-5">
+      <div class="hf-theirs">
+        <div class="hf-head">
+          <h2 class="g-eyebrow">Its water</h2>
+          <div class="hf-pips" aria-hidden="true">{FLEET.map((n) => <span data-hf-pip="bot" style={`--n:${n}`} />)}</div>
+        </div>
+        <div class="g-tray p-2.5 sm:p-3">
+          <div class="hf-board" role="group" aria-label="Its water. Arrow keys move between squares, Enter fires.">
+            {cells.map(({ c, style }) => <button type="button" class="hf-cell" data-hf-target style={style} tabindex="-1" aria-label={`${'abcdefgh'[c % N]}${Math.floor(c / N) + 1}`} />)}
+            {FLEET.map(() => <span class="hf-ship hf-bot" data-hf-ship="bot" hidden />)}
+          </div>
+        </div>
+      </div>
+      <div class="hf-yours">
+        <div class="hf-head">
+          <h2 class="g-eyebrow">Your fleet</h2>
+          <div class="hf-pips hf-pips-you" aria-hidden="true">{FLEET.map((n) => <span data-hf-pip="you" style={`--n:${n}`} />)}</div>
+        </div>
+        <div class="g-tray p-2.5 sm:p-3">
+          <div class="hf-board" data-hf-home role="group" aria-label="Your fleet. While placing, arrow keys move a ship and Enter turns it.">
+            {cells.map(({ style }) => <span class="hf-cell" data-hf-cell style={style} />)}
+            {FLEET.map((n, i) => <button type="button" class="hf-ship" data-hf-ship="you" style={`grid-area:${2 * i + 1}/2/auto/span ${n}`} aria-label={`Ship of ${n}`} />)}
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <p class="g-status mt-5 min-h-13 text-center" data-hf-status aria-live="polite">Loading the bot…</p>
+    <div class="hf-setup mt-1 flex justify-center gap-3">
+      <button type="button" class="g-btn g-btn-tonal" data-hf-shuffle>Shuffle</button>
+      <button type="button" class="g-btn" data-hf-start disabled>Start</button>
+    </div>
+    <label class="hf-play mx-auto mt-1 flex min-h-11 w-fit cursor-pointer items-center gap-2.5 text-[0.875rem] text-on-surface-variant">
+      <input type="checkbox" class="g-switch" data-hf-odds checked />
+      Show the odds on your ships
+    </label>
+    <p class="g-spec mt-3"><span class="g-num" data-hf-count>4 ships each, sizes 4, 3, 3 and 2</span></p>
+  </div>
+</section>
+
+<script>
+  document.querySelectorAll<HTMLElement>('[data-hf]').forEach((root) => {
+    const io = new IntersectionObserver(
+      (entries) => {
+        if (!entries.some((e) => e.isIntersecting)) return;
+        io.disconnect();
+        import('~/lib/games/hidden-fleet/game').then(({ mount }) => mount(root));
+      },
+      { rootMargin: '300px 0px' },
+    );
+    io.observe(root);
+  });
+</script>
+
+<style>
+  .hf {
+    --side: clamp(20rem, 100dvh - 25rem, 30rem);
+  }
+  .hf-fit {
+    max-width: var(--side);
+  }
+  .hf-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    min-height: 1.5rem;
+    margin-bottom: 0.5rem;
+    padding-inline: 0.25rem;
+  }
+  .hf-pips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+  }
+  .hf-pips span {
+    width: calc(var(--n) * 7px);
+    height: 7px;
+    border-radius: 999px;
+    background: var(--md-sys-color-primary);
+    transition: opacity 320ms var(--g-ease);
+  }
+  .hf-pips-you span {
+    background: var(--md-sys-color-on-surface);
+  }
+  .hf-pips [data-sunk] {
+    opacity: 0.22;
+  }
+  /* Setting up: only your board. */
+  [data-phase='setup'] :is(.hf-theirs, .hf-play),
+  .hf:not([data-phase='setup']) .hf-setup {
+    display: none;
+  }
+  .hf-board {
+    display: grid;
+    grid-template-columns: repeat(8, minmax(0, 1fr));
+    grid-template-rows: repeat(8, minmax(0, 1fr));
+    aspect-ratio: 1;
+    gap: 3px;
+  }
+  .hf-cell {
+    position: relative;
+    display: grid;
+    place-items: center;
+    border-radius: 0.55rem;
+    background: color-mix(in srgb, var(--md-sys-color-primary) var(--heat, 0%), var(--md-sys-color-surface));
+    box-shadow: inset 0 1px 3px rgb(0 0 0 / 0.16);
+    transition: background-color 320ms var(--g-ease);
+  }
+  [data-phase='you'] button.hf-cell[data-seen=''] {
+    cursor: pointer;
+  }
+  @media (hover: hover) {
+    [data-phase='you'] button.hf-cell[data-seen='']:hover {
+      background: color-mix(in srgb, var(--md-sys-color-on-surface) 14%, var(--md-sys-color-surface));
+    }
+  }
+  /* Shots sit above the ships, which are later siblings. */
+  .hf-cell::after {
+    content: '';
+    z-index: 2;
+    width: 0;
+    aspect-ratio: 1;
+    border-radius: 50%;
+  }
+  .hf-cell[data-seen='miss']::after {
+    width: 24%;
+    background: var(--md-sys-color-on-surface-variant);
+    opacity: 0.5;
+  }
+  button.hf-cell[data-seen='hit']::after {
+    width: 72%;
+    background: radial-gradient(circle at 35% 30%, color-mix(in srgb, var(--md-sys-color-primary) 70%, white) 0%, var(--md-sys-color-primary) 62%);
+    box-shadow:
+      inset 0 -3px 6px rgb(0 0 0 / 0.24),
+      0 1px 2px rgb(0 0 0 / 0.3);
+  }
+  .hf-cell[data-seen='sunk']::after,
+  span.hf-cell[data-seen='hit']::after {
+    width: 34%;
+    background: var(--md-sys-color-surface);
+  }
+  span.hf-cell[data-seen='hit']::after {
+    background: var(--md-sys-color-primary);
+    box-shadow: 0 0 0 2px var(--md-sys-color-surface);
+  }
+  .hf-cell[data-last] {
+    box-shadow: inset 0 0 0 2px var(--md-sys-color-on-surface);
+  }
+  span.hf-cell[data-last] {
+    box-shadow: inset 0 0 0 2px var(--md-sys-color-primary);
+  }
+  .hf-ship {
+    z-index: 1;
+    margin: 4px;
+    border-radius: 999px;
+    --fill: var(--md-sys-color-on-surface);
+    background: linear-gradient(180deg, color-mix(in srgb, var(--fill) 80%, white), var(--fill));
+    box-shadow:
+      inset 0 -2px 5px rgb(0 0 0 / 0.24),
+      0 1px 2px rgb(0 0 0 / 0.3);
+    pointer-events: none;
+    transition: opacity 320ms var(--g-ease);
+  }
+  .hf-bot {
+    --fill: var(--md-sys-color-primary);
+  }
+  .hf-bot:not([data-sunk]) {
+    background: none;
+    box-shadow: inset 0 0 0 2px var(--md-sys-color-primary);
+  }
+  .hf-ship[data-sunk] {
+    opacity: 0.5;
+  }
+  [data-phase='setup'] .hf-ship {
+    pointer-events: auto;
+    touch-action: none;
+    cursor: grab;
+  }
+  .hf-ship[data-drag] {
+    z-index: 3;
+    cursor: grabbing;
+    opacity: 0.9;
+  }
+
+  /* Phones: its water large, your fleet small beside its ship list. */
+  .hf:not([data-phase='setup']) .hf-yours {
+    display: grid;
+    grid-template-columns: 1fr 44%;
+    align-items: center;
+    gap: 0.75rem;
+    margin-top: 0.75rem;
+  }
+  .hf:not([data-phase='setup']) .hf-yours .hf-head {
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: center;
+  }
+  .hf:not([data-phase='setup']) .hf-yours .g-tray {
+    padding: 0.5rem;
+    border-radius: 1.1rem;
+  }
+  .hf:not([data-phase='setup']) .hf-yours .hf-cell {
+    border-radius: 0.35rem;
+  }
+  .hf:not([data-phase='setup']) .hf-yours .hf-ship {
+    margin: 2px;
+  }
+  /* Room for two: equal boards side by side. */
+  @media (min-width: 768px) {
+    .hf:not([data-phase='setup']) .hf-fit {
+      max-width: calc(2 * var(--side) + 1.5rem);
+    }
+    .hf:not([data-phase='setup']) .hf-boards {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1.5rem;
+    }
+    .hf:not([data-phase='setup']) .hf-yours {
+      display: block;
+      margin-top: 0;
+    }
+    .hf:not([data-phase='setup']) .hf-yours .hf-head {
+      flex-direction: row;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .hf:not([data-phase='setup']) .hf-yours .g-tray {
+      padding: 0.75rem;
+      border-radius: 1.75rem;
+    }
+    .hf:not([data-phase='setup']) .hf-yours .hf-cell {
+      border-radius: 0.55rem;
+    }
+    .hf:not([data-phase='setup']) .hf-yours .hf-ship {
+      margin: 4px;
+    }
+  }
+</style>

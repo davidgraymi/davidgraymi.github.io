@@ -1,0 +1,135 @@
+---
+/**
+ * "Snake duel": you and an agent that learned by playing on one board, after the same food.
+ * The bars over the board are the agent's chance of winning after each move it
+ * could make, live. Markup ships with the page; the code and weights load when
+ * the game nears the viewport.
+ */
+const paces = [
+  { id: 'relaxed', label: 'Relaxed' },
+  { id: 'even', label: 'Even' },
+  { id: 'quick', label: 'Quick' },
+];
+// In the engine's order: right, down, left, up. Shown left, up, down, right.
+const dirs = [
+  { d: 2, glyph: '←' },
+  { d: 3, glyph: '↑' },
+  { d: 1, glyph: '↓' },
+  { d: 0, glyph: '→' },
+];
+const inEngineOrder = [...dirs].sort((a, b) => a.d - b.d);
+---
+
+<section class="sd g-root not-prose my-12" data-sd aria-label="Snake duel against a reinforcement-learning agent">
+  <div class="sd-fit mx-auto">
+    <div class="flex items-center justify-between gap-3">
+      <div class="g-seg" role="group" aria-label="Speed">
+        {
+          paces.map((p) => (
+            <button type="button" class="g-seg-btn" data-sd-pace={p.id} aria-pressed={p.id === 'even' ? 'true' : 'false'}>
+              {p.label}
+            </button>
+          ))
+        }
+      </div>
+      <button type="button" class="g-btn g-btn-plain" data-sd-new>New game</button>
+    </div>
+
+    <div class="mt-5 flex items-end justify-between gap-4">
+      <dl class="g-stats grow">
+        <div class="flex flex-col-reverse"><dt class="g-stat-label">You</dt><dd class="g-stat-value" data-sd-stat="you">0</dd></div>
+        <div class="flex flex-col-reverse"><dt class="g-stat-label">Rounds</dt><dd class="g-stat-value" data-sd-stat="rounds">0–0</dd></div>
+        <div class="flex flex-col-reverse"><dt class="g-stat-label">Agent</dt><dd class="g-stat-value text-primary" data-sd-stat="bot">0</dd></div>
+      </dl>
+      <!-- The agent's estimate of winning, for each way it could go next. -->
+      <div class="sd-bars" aria-hidden="true">
+        {
+          inEngineOrder.map(({ d, glyph }) => (
+            <div class="sd-slot" style={`order: ${dirs.findIndex((x) => x.d === d)}`}>
+              <span class="sd-pct" data-sd-pct />
+              <span class="sd-bar" data-sd-bar />
+              <span class="sd-glyph">{glyph}</span>
+            </div>
+          ))
+        }
+      </div>
+    </div>
+
+    <div class="g-tray relative mt-3 overflow-hidden p-2.5 sm:p-3">
+      <div class="g-well rounded-[1.1rem]">
+        <canvas class="sd-canvas block aspect-square w-full" data-sd-canvas role="img" aria-label="The board. Your snake starts at the left, the agent's at the right."></canvas>
+      </div>
+      <div class="g-veil absolute inset-0 z-10 flex flex-col items-center justify-center gap-5 p-6 text-center" data-sd-veil>
+        <p class="g-title" data-sd-message>Loading the agent…</p>
+        <button type="button" class="g-btn" data-sd-start disabled>Start round</button>
+        <noscript><p class="g-note">The game needs JavaScript.</p></noscript>
+      </div>
+    </div>
+
+    <div class="mt-5 flex min-h-11 items-center justify-between gap-3">
+      <p class="g-status min-w-0" data-sd-status aria-live="polite"></p>
+      <button type="button" class="g-btn g-btn-tonal g-btn-sm shrink-0" data-sd-pause disabled>Pause</button>
+    </div>
+
+    <p class="g-spec mt-4"><span>193 weights</span><span>Learned by playing</span><span>One move ahead</span></p>
+  </div>
+</section>
+
+<script>
+  document.querySelectorAll<HTMLElement>('[data-sd]').forEach((root) => {
+    const io = new IntersectionObserver(
+      (entries) => {
+        if (!entries.some((e) => e.isIntersecting)) return;
+        io.disconnect();
+        import('~/lib/games/snake-duel/game').then(({ mount }) => mount(root));
+      },
+      { rootMargin: '300px 0px' },
+    );
+    io.observe(root);
+  });
+</script>
+
+<style>
+  /* As big as the screen allows with the score and status still in view. */
+  .sd-fit {
+    max-width: clamp(20rem, 100dvh - 21rem, 34rem);
+  }
+  .sd-canvas {
+    touch-action: none;
+  }
+  .sd-bars {
+    display: grid;
+    grid-template-columns: repeat(4, 1.9rem);
+    height: 5.2rem;
+  }
+  .sd-slot {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 0.25rem;
+  }
+  .sd-bar {
+    width: 0.5rem;
+    height: 3px;
+    border-radius: 999px;
+    background: var(--md-sys-color-outline-variant);
+    transition:
+      height 160ms var(--g-ease),
+      background-color 160ms var(--g-ease);
+  }
+  .sd-bar[data-top] {
+    background: var(--md-sys-color-primary);
+  }
+  .sd-pct,
+  .sd-glyph {
+    font-size: 0.75rem;
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+    color: var(--md-sys-color-on-surface-variant);
+  }
+  .sd-pct[data-top] {
+    font-weight: 600;
+    color: var(--md-sys-color-primary);
+  }
+</style>
