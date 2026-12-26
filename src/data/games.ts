@@ -30,7 +30,7 @@ export interface Game {
 export const groups = {
   model: {
     title: 'Play against the model',
-    lead: 'Each of these runs a real model or solver from one of my projects, in your browser, and shows its working.',
+    lead: 'Each of these runs a real model or solver in your browser and shows its working. Several come from my projects.',
   },
   quick: {
     title: 'Quick games',
@@ -144,6 +144,21 @@ export const games: Game[] = [
     length: '30 s',
     opponent: 'The clock',
     group: 'quick',
+    width: 'md',
+  },
+  {
+    slug: 'snake-duel',
+    title: 'Snake duel',
+    blurb: 'Two snakes, one board, one piece of food at a time. The other snake taught itself by playing.',
+    howTo: [
+      'Steer with the arrow keys or WASD, or swipe on the board. Both snakes move at the same moment and chase the same food.',
+      'Hit a wall, yourself or the other snake and you lose the round. Head-on, the longer snake wins. Eat 12 and you win outright.',
+      'The bars over the board are how likely the agent thinks it is to win after each move it could make. Cut off its space and watch them fall.',
+    ],
+    controls: 'Keyboard or swipe',
+    length: '1–2 min a round',
+    opponent: 'RL agent',
+    group: 'model',
     width: 'md',
   },
   {
