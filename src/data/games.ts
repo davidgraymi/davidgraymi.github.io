@@ -55,6 +55,21 @@ export const games: Game[] = [
     width: 'md',
   },
   {
+    slug: 'reversi',
+    title: 'Reversi',
+    blurb: 'Trap discs to turn them over. The bot tells you how it rates every move you could make, and you can still lose.',
+    howTo: [
+      'Place a disc so that a straight line of the bot\'s discs is trapped between it and another of yours, in any of eight directions. Everything trapped turns over. Most discs at the end wins.',
+      'Shaded squares are your legal moves. Point at one, or tap it once, to see what it would turn over; click or tap again to play. If you have no legal move, your turn is skipped.',
+      'The number on a square is the final margin the bot expects if you play there. Early on, taking a lot of discs is usually bad. Corners can never be turned back.',
+    ],
+    controls: 'Mouse, touch or keyboard',
+    length: '5–10 min',
+    opponent: 'Pattern evaluation',
+    group: 'model',
+    width: 'md',
+  },
+  {
     slug: 'rock-paper-scissors',
     title: 'Rock paper scissors',
     blurb: 'It starts out guessing. Then it learns your habits, one throw at a time, and stops guessing.',
@@ -204,6 +219,21 @@ export const games: Game[] = [
     length: '30 s',
     opponent: 'The clock',
     group: 'quick',
+    width: 'md',
+  },
+  {
+    slug: 'snake-duel',
+    title: 'Snake duel',
+    blurb: 'Two snakes, one board, one piece of food at a time. The other snake taught itself by playing.',
+    howTo: [
+      'Steer with the arrow keys or WASD, or swipe on the board. Both snakes move at the same moment and chase the same food.',
+      'Hit a wall, yourself or the other snake and you lose the round. Head-on, the longer snake wins. Eat 12 and you win outright.',
+      'The bars over the board are how likely the agent thinks it is to win after each move it could make. Cut off its space and watch them fall.',
+    ],
+    controls: 'Keyboard or swipe',
+    length: '1–2 min a round',
+    opponent: 'RL agent',
+    group: 'model',
     width: 'md',
   },
   {
