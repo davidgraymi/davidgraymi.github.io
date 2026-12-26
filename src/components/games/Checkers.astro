@@ -5,11 +5,7 @@
  * chance of winning; below it, the moves it expects. The search runs in a Web
  * Worker. Markup ships with the page; the code loads near the viewport.
  */
-const levels = [
-  { id: 'easy', label: 'Easy' },
-  { id: 'medium', label: 'Medium' },
-  { id: 'hard', label: 'Hard' },
-];
+import GameBar from './GameBar.astro';
 const cells = Array.from({ length: 64 }, (_, i) => {
   const r = i >> 3;
   const c = i % 8;
@@ -19,18 +15,7 @@ const cells = Array.from({ length: 64 }, (_, i) => {
 
 <section class="ck g-root not-prose my-12" data-ck aria-label="Checkers against a bot with a learned evaluation">
   <div class="ck-fit mx-auto">
-    <div class="flex items-center justify-between gap-3">
-      <div class="g-seg" role="group" aria-label="Difficulty">
-        {
-          levels.map((l) => (
-            <button type="button" class="g-seg-btn" data-ck-level={l.id} aria-pressed={l.id === 'medium' ? 'true' : 'false'}>
-              {l.label}
-            </button>
-          ))
-        }
-      </div>
-      <button type="button" class="g-btn g-btn-plain" data-ck-new>New game</button>
-    </div>
+    <GameBar />
 
     <!-- How it rates its chances, right above the board it's about. -->
     <div class="mt-6 px-1">

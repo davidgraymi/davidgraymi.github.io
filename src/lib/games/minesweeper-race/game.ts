@@ -1,11 +1,13 @@
 // DOM wiring for "Minesweeper race" (src/components/games/MinesweeperRace.astro).
 // The bot plays its own copy of the board. deduce() is handed only the squares
 // it has opened. Its board stays off the page, since it would give yours away.
+import { gameBar, type Level } from '../bar';
+import { arrowsEnter } from '../keys';
 import { say } from '../stage';
 import { AROUND, CELLS, H, HIDDEN, MINES, W, blank, deal, deduce, left, name, open, type Step } from './engine';
 
 /** Milliseconds the bot takes for each square it opens. */
-const PACE: Record<string, number> = { easy: 4000, medium: 2500, hard: 1300 };
+const PACE: Record<Level, number> = { easy: 4000, medium: 2500, hard: 1300 };
 /** Comparing two numbers, or trying every layout, takes it longer. */
 const HARDER = [0, 1, 1.4, 2];
 const THINKS = ['', 'reading one number', 'comparing two numbers', 'trying every layout'];
@@ -22,7 +24,6 @@ export function mount(root: HTMLElement) {
   const hintBtn = $<HTMLButtonElement>('[data-ms-hint]');
   const minesEl = $('[data-ms-mines]');
   const timeEl = $('[data-ms-time]');
-  const levelBtns = $$<HTMLButtonElement>('[data-ms-level]');
   const leftEls = { you: $('[data-ms-left="you"]'), bot: $('[data-ms-left="bot"]') };
   const bars = { you: $('[data-ms-bar="you"]'), bot: $('[data-ms-bar="bot"]') };
 
@@ -32,7 +33,7 @@ export function mount(root: HTMLElement) {
   let its = { seen: blank(), known: new Uint8Array(CELLS), queue: [] as number[], step: null as Step | null };
   let total = 1;
   let phase: 'ready' | 'running' | 'over' = 'ready';
-  let level = 'medium';
+  let level: Level = 'medium';
   let cursor = 0;
   let began = 0;
   let boomAt = -1;
@@ -210,12 +211,7 @@ export function mount(root: HTMLElement) {
     });
   });
   hintBtn.addEventListener('click', hint);
-  levelBtns.forEach((b) =>
-    b.addEventListener('click', () => {
-      levelBtns.forEach((o) => o.setAttribute('aria-pressed', String(o === b)));
-      level = b.dataset.msLevel!;
-    }),
-  );
-  $('[data-ms-new]').addEventListener('click', newGame);
+  arrowsEnter(root, () => cells[cursor]);
+  gameBar(root, { onLevel: (l) => (level = l), onNew: newGame });
   newGame();
 }

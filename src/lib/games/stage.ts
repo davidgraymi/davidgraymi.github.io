@@ -1,5 +1,5 @@
-// Plumbing the canvas games share: theme colors, crisp sizing, a frame loop and
-// keys that work anywhere on the page while the game is on screen.
+// Plumbing the canvas games share: theme colors, crisp sizing and a frame loop.
+// Keys are in ./keys.ts and the difficulty bar in ./bar.ts.
 
 /** Color roles a canvas needs, read from the design tokens so both themes work. */
 const ROLES = {
@@ -85,20 +85,6 @@ export function loop(tick: (dt: number) => void) {
       raf = 0;
     },
   };
-}
-
-/** Listen for keys anywhere on the page while `root` is on screen and nothing else wants them. */
-export function pageKeys(root: HTMLElement, onDown: (e: KeyboardEvent) => boolean | void, onUp?: (e: KeyboardEvent) => void) {
-  document.addEventListener('keydown', (e) => {
-    const t = e.target as HTMLElement;
-    if (e.metaKey || e.ctrlKey || e.altKey || t.closest('input:not([type="checkbox"]), textarea, select, [contenteditable], dialog[open]')) return;
-    // Space and Enter belong to whichever button or switch has focus.
-    if ((e.key === ' ' || e.key === 'Enter') && t.closest('button, a, input, summary')) return;
-    const rect = root.getBoundingClientRect();
-    if (rect.bottom < 0 || rect.top > innerHeight) return;
-    if (onDown(e)) e.preventDefault();
-  });
-  if (onUp) document.addEventListener('keyup', onUp);
 }
 
 /** Status line: a plain sentence, then a quieter one. */

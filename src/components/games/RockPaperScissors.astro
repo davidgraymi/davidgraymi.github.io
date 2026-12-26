@@ -5,6 +5,8 @@
  * over the tray show what it had expected once the round is over. Markup ships
  * with the page; the code loads when the game nears the viewport.
  */
+import GameBar from './GameBar.astro';
+
 const throws = [
   { name: 'Rock', key: 'R' },
   { name: 'Paper', key: 'P' },
@@ -34,10 +36,8 @@ const sides = [
   </svg>
 
   <div class="mx-auto max-w-[34rem]">
-    <div class="flex items-center justify-between gap-3">
-      <p class="g-note">What it expected you to throw</p>
-      <button type="button" class="g-btn g-btn-plain" data-rps-reset>Forget me</button>
-    </div>
+    <GameBar />
+    <p class="g-note mt-3 text-center">What it expected you to throw</p>
 
     <!-- What it expected, right above the throw it's about. Text, so nobody misses it. -->
     <div class="rps-bars">
@@ -87,9 +87,9 @@ const sides = [
       </div>
     </div>
 
-    <p class="rps-status g-status mt-6 text-center" data-rps-status aria-live="polite">Loading…</p>
+    <p class="rps-status g-status mt-4 text-center" data-rps-status aria-live="polite">Loading…</p>
 
-    <dl class="g-stats mt-5">
+    <dl class="g-stats mt-4">
       <div class="flex flex-col-reverse"><dt class="g-stat-label">You</dt><dd class="g-stat-value" data-rps-stat="you">0</dd></div>
       <div class="flex flex-col-reverse"><dt class="g-stat-label">Ties</dt><dd class="g-stat-value" data-rps-stat="tie">0</dd></div>
       <div class="flex flex-col-reverse"><dt class="g-stat-label">Model</dt><dd class="g-stat-value" data-rps-stat="bot">0</dd></div>
@@ -131,7 +131,7 @@ const sides = [
     display: grid;
     grid-template-columns: repeat(3, 1fr);
     gap: 0.75rem;
-    height: 4.75rem;
+    height: 4.5rem;
     padding: 0 1rem;
   }
   .rps-bar-slot {
@@ -177,7 +177,7 @@ const sides = [
   .rps-throw {
     gap: 0.35rem;
     align-content: center;
-    min-height: 7.5rem;
+    min-height: clamp(5.5rem, 17dvh, 7.5rem);
     border-radius: 1.1rem;
   }
   .rps-throw[data-last] {
@@ -187,7 +187,7 @@ const sides = [
   .rps-hand {
     display: grid;
     place-items: center;
-    height: 8.5rem;
+    height: clamp(6rem, 18dvh, 8.5rem);
     border-radius: 1.1rem;
     transition: box-shadow 260ms var(--g-ease);
   }

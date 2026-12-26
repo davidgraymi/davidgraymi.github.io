@@ -28,7 +28,8 @@ against those already-computed neighbours.
 
 ## Try it
 
-Draw a digit below and a weighted KNN guesses it as you go. It votes with the
+Draw the digit it asks for and a weighted KNN guesses it as you go. Harder
+levels want more of the nearest neighbours to agree. It votes with the
 `k` training digits closest to yours, each weighted by how close it is, and
 shows you which ones they were. Slide `k` to see the same tradeoff the
 optimizer was built to search: a small `k` trusts one lookalike, a large `k`

@@ -5,38 +5,23 @@
  * with the page; the code loads when the game nears the viewport, and the search
  * runs in a Web Worker.
  */
+import GameBar from './GameBar.astro';
 import { DIRS } from '~/lib/games/race-2048/engine';
 
-const levels = [
-  { id: 'easy', label: 'Easy' },
-  { id: 'medium', label: 'Medium' },
-  { id: 'hard', label: 'Hard' },
-];
 const cells = Array.from({ length: 16 }, (_, i) => i);
 ---
 
 <section class="tr g-root not-prose my-12" data-tr aria-label="2048 race against an expectimax search">
   <div class="tr-fit mx-auto">
-    <div class="flex items-center justify-between gap-3">
-      <div class="g-seg" role="group" aria-label="Difficulty">
-        {
-          levels.map((l) => (
-            <button type="button" class="g-seg-btn" data-tr-level={l.id} aria-pressed={l.id === 'medium' ? 'true' : 'false'}>
-              {l.label}
-            </button>
-          ))
-        }
-      </div>
-      <button type="button" class="g-btn g-btn-plain" data-tr-new>New game</button>
-    </div>
+    <GameBar />
 
-    <dl class="g-stats mt-4">
+    <dl class="g-stats mt-3">
       <div class="flex flex-col-reverse"><dt class="g-stat-label">You</dt><dd class="g-stat-value" data-tr-score="you">0</dd></div>
       <div class="flex flex-col-reverse"><dt class="g-stat-label">Moves left</dt><dd class="g-stat-value" data-tr-left>200</dd></div>
       <div class="flex flex-col-reverse"><dt class="g-stat-label">Bot</dt><dd class="g-stat-value text-primary" data-tr-score="bot">0</dd></div>
     </dl>
 
-    <div class="tr-boards mt-4">
+    <div class="tr-boards mt-3">
       <div class="tr-yours g-tray p-2.5 sm:p-3" data-tr-pad>
         <div class="tr-board" data-tr-board="you" role="img" aria-label="Your board">
           {cells.map(() => <i class="tr-cell" />)}
@@ -57,7 +42,7 @@ const cells = Array.from({ length: 16 }, (_, i) => i);
       </div>
     </div>
 
-    <p class="g-status mt-5 min-h-13 text-center" data-tr-status aria-live="polite">Loading the bot…</p>
+    <p class="g-status mt-3 min-h-13 text-center" data-tr-status aria-live="polite">Loading the bot…</p>
     <p class="g-spec mt-3"><span>Same tiles, same order</span><span>It can't see ahead</span></p>
   </div>
 </section>
@@ -79,7 +64,7 @@ const cells = Array.from({ length: 16 }, (_, i) => i);
 <style is:global>
   /* Tiles are made in script, so these can't be scoped. */
   .tr {
-    --side: clamp(18rem, 100dvh - 27rem, 27rem);
+    --side: clamp(16.5rem, 100dvh - 27rem, 27rem);
   }
   .tr-fit {
     max-width: var(--side);

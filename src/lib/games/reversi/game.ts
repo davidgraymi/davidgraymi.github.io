@@ -1,10 +1,12 @@
 // DOM wiring for "Reversi" (src/components/games/Reversi.astro). The bot searches
 // in ./worker.ts. On your turn it also rates each of your legal squares, which
 // is what the small numbers are.
+import { gameBar, type Level } from '../bar';
+import { arrowsEnter } from '../keys';
 import { count, flips, moves, other, play as put, start, type Board, type Move, type Player, type Result } from './engine';
 
 const WEIGHTS_URL = `${import.meta.env.BASE_URL.replace(/\/$/, '')}/games/reversi/weights.i8.bin`;
-const LEVELS: Record<string, { depth: number; endgame: number; ms: number }> = {
+const LEVELS: Record<Level, { depth: number; endgame: number; ms: number }> = {
   easy: { depth: 1, endgame: 2, ms: 300 },
   medium: { depth: 4, endgame: 8, ms: 700 },
   hard: { depth: 10, endgame: 14, ms: 1500 },
@@ -24,7 +26,6 @@ export function mount(root: HTMLElement) {
   const hintEls = cells.map((c) => c.querySelector<HTMLElement>('[data-rv-hint]')!);
   const status = $('[data-rv-status]');
   const hints = $<HTMLInputElement>('[data-rv-hints]');
-  const levelBtns = $$<HTMLButtonElement>('[data-rv-level]');
   const tally = { you: $('[data-rv-count="you"]'), bot: $('[data-rv-count="bot"]') };
   const bar = $('[data-rv-bar]');
 
@@ -34,7 +35,7 @@ export function mount(root: HTMLElement) {
   let legal: Move[] = [];
   let ready = false;
   let over = false;
-  let level = 'medium';
+  let level: Level = 'medium';
   let request = 0;
   let last = -1;
   let cursor = 19;
@@ -215,12 +216,7 @@ export function mount(root: HTMLElement) {
     if (!hints.checked) clearHints();
     else if (ready && turn === YOU && !over) ask(YOU, HINTS, showHints);
   });
-  levelBtns.forEach((b) =>
-    b.addEventListener('click', () => {
-      levelBtns.forEach((o) => o.setAttribute('aria-pressed', String(o === b)));
-      level = b.dataset.rvLevel!;
-    }),
-  );
-  $('[data-rv-new]').addEventListener('click', () => ready && newGame());
+  arrowsEnter(root, () => cells[cursor]);
+  gameBar(root, { onLevel: (l) => (level = l), onNew: () => ready && newGame() });
   render();
 }

@@ -4,6 +4,7 @@
  * Static markup only; the game code (and the network's weights) load with a
  * dynamic import when the panel scrolls into view.
  */
+import GameBar from './GameBar.astro';
 const boards = [
   { side: 'human', name: 'You', label: 'Your board' },
   { side: 'bot', name: 'Agent', label: "The agent's board" },
@@ -18,42 +19,12 @@ const pad = [
   { action: 'drop', label: 'Hard drop', glyph: '⤓' },
 ] as const;
 
-const speeds = [
-  { id: 'relaxed', label: 'Relaxed' },
-  { id: 'even', label: 'Even' },
-  { id: 'flat', label: 'Flat out' },
-];
 ---
 
-<section class="g-root not-prose my-10" data-tvb aria-labelledby="tvb-title">
-  <div class="flex flex-wrap items-end justify-between gap-4">
-    <div>
-      <h2 id="tvb-title" class="g-title">Beat the bot</h2>
-      <p class="g-note mt-0.5 text-[0.9375rem]">Same pieces, two minutes, most lines wins.</p>
-    </div>
-    <div class="flex flex-col items-end gap-2.5 max-sm:items-start">
-      <div class="g-seg" role="group" aria-label="Agent speed">
-        {
-          speeds.map((s) => (
-            <button
-              type="button"
-              class:list={['g-seg-btn', s.id === 'even' && 'active']}
-              data-tvb-speed={s.id}
-              aria-pressed={s.id === 'even' ? 'true' : 'false'}
-            >
-              {s.label}
-            </button>
-          ))
-        }
-      </div>
-      <label class="flex cursor-pointer items-center gap-2.5 text-[0.8125rem] text-on-surface-variant">
-        Show the agent's chosen placement
-        <input type="checkbox" class="g-switch" data-tvb-plan checked />
-      </label>
-    </div>
-  </div>
+<section class="g-root not-prose my-10" data-tvb aria-label="Beat the bot, Tetris against the trained agent">
+  <GameBar />
 
-  <dl class="g-card g-stats mt-5 px-4 py-4">
+  <dl class="g-stats mt-4">
     <div>
       <dt class="g-stat-label">You</dt>
       <dd class="g-stat-value text-primary" data-tvb-stat="human-lines">0</dd>
@@ -76,17 +47,17 @@ const speeds = [
   </dl>
 
   <div
-    class="g-tray relative mt-5 grid grid-cols-2 gap-3 p-3 sm:gap-6 sm:p-6"
+    class="g-tray tvb-field relative mt-3 grid grid-cols-2 gap-3 p-3 sm:gap-6 sm:p-4"
     tabindex="0"
     role="application"
     aria-roledescription="game"
-    aria-label="Tetris against the agent. Arrow keys move and rotate, Space hard-drops, P pauses."
+    aria-label="Tetris against the agent. Arrow keys move and rotate, Space hard-drops, P or Escape pauses."
     aria-describedby="tvb-keys"
     data-tvb-field
   >
     {
       boards.map((b) => (
-        <div class="mx-auto w-full max-w-56">
+        <div class="tvb-side mx-auto w-full">
           <div class="mb-2 flex items-center justify-between gap-2 px-1">
             <span class:list={['text-[0.8125rem] font-semibold', b.side === 'human' ? 'text-primary' : 'text-secondary']}>
               {b.name}
@@ -139,17 +110,18 @@ const speeds = [
     </div>
   </div>
 
-  <div class="mt-4 flex flex-wrap items-center justify-between gap-3">
-    <p id="tvb-keys" class="g-note">
-      <kbd class="g-kbd">←</kbd> <kbd class="g-kbd">→</kbd> move · <kbd class="g-kbd">↑</kbd> <kbd class="g-kbd">X</kbd> rotate · <kbd class="g-kbd">Z</kbd> rotate back ·
-      <kbd class="g-kbd">↓</kbd> soft drop · <kbd class="g-kbd">Space</kbd> drop · <kbd class="g-kbd">P</kbd> pause
-    </p>
-    <div class="flex items-center gap-2">
-      <span class="g-num text-[0.75rem] text-on-surface-variant">Seed <span data-tvb-seed>-----</span></span>
-      <button type="button" class="g-btn g-btn-tonal g-btn-sm" data-tvb-action="pause" aria-pressed="false" disabled>Pause</button>
-      <button type="button" class="g-btn g-btn-tonal g-btn-sm" data-tvb-action="restart">Restart</button>
-    </div>
+  <div class="mt-4 flex min-h-11 items-center justify-between gap-3">
+    <label class="flex min-h-11 cursor-pointer items-center gap-2.5 text-[0.875rem] text-on-surface-variant">
+      <input type="checkbox" class="g-switch" data-tvb-plan checked />
+      Show where it will drop
+    </label>
+    <button type="button" class="g-btn g-btn-tonal g-btn-sm shrink-0" data-tvb-action="pause" disabled>Pause</button>
   </div>
+  <p id="tvb-keys" class="g-note mt-2 text-center pointer-coarse:sr-only">
+    <kbd class="g-kbd">←</kbd> <kbd class="g-kbd">→</kbd> move · <kbd class="g-kbd">↑</kbd> <kbd class="g-kbd">X</kbd> rotate · <kbd class="g-kbd">Z</kbd> rotate back ·
+    <kbd class="g-kbd">↓</kbd> soft drop · <kbd class="g-kbd">Space</kbd> drop · <kbd class="g-kbd">P</kbd> pause
+  </p>
+  <p class="g-spec mt-2"><span>Same pieces for both</span><span>Two minutes</span><span class="g-num">Seed <span data-tvb-seed>-----</span></span></p>
 
   <p class="sr-only" aria-live="polite" data-tvb-live></p>
 
@@ -175,3 +147,16 @@ const speeds = [
     io.observe(root);
   });
 </script>
+
+<style>
+  /* Boards are twice as tall as wide, so the screen's height sets their width:
+     both fit with the clock, the touch pad and Pause still in view. */
+  .tvb-side {
+    max-width: clamp(6.5rem, (100dvh - 25rem) / 2, 14rem);
+  }
+  @media (pointer: coarse) {
+    .tvb-side {
+      max-width: clamp(6.5rem, (100dvh - 26.5rem) / 2, 14rem);
+    }
+  }
+</style>

@@ -1,5 +1,6 @@
 ---
 import Icon from '~/components/Icon.astro';
+import GameBar from './GameBar.astro';
 import { MAX_GUESSES, WORD_LENGTH } from '~/lib/games/wordlet/engine';
 
 const rows = Array.from({ length: MAX_GUESSES }, (_, i) => i);
@@ -7,13 +8,13 @@ const cols = Array.from({ length: WORD_LENGTH }, (_, i) => i);
 const keyRows = ['QWERTYUIOP', 'ASDFGHJKL', 'ZXCVBNM'];
 ---
 
-<section class="wordlet g-root not-prose mx-auto w-full max-w-lg" data-wordlet aria-labelledby="wordlet-title">
-  <div class="flex items-baseline justify-between gap-4">
-    <h2 id="wordlet-title" class="g-title">
-      Wordlet <span class="g-num font-medium text-on-surface-variant" data-wordlet-number></span>
-    </h2>
-    <p class="g-eyebrow" data-wordlet-date></p>
-  </div>
+<section class="wordlet g-root not-prose mx-auto w-full max-w-lg" data-wordlet aria-label="Daily Wordlet">
+  <GameBar>
+    <p class="g-eyebrow shrink-0 text-right leading-tight">
+      <span class="g-num block font-semibold text-on-surface" data-wordlet-number></span>
+      <span data-wordlet-date></span>
+    </p>
+  </GameBar>
 
   <noscript>
     <p class="g-card mt-6 p-5 text-body text-on-surface-variant">
@@ -23,7 +24,7 @@ const keyRows = ['QWERTYUIOP', 'ASDFGHJKL', 'ZXCVBNM'];
   </noscript>
 
   <div
-    class="mx-auto mt-6 grid max-w-[22rem] gap-1.5"
+    class="wordlet-board mx-auto mt-4 grid gap-1.5"
     role="group"
     aria-label={`Board: ${MAX_GUESSES} guesses of ${WORD_LENGTH} letters`}
     data-wordlet-board
@@ -42,7 +43,7 @@ const keyRows = ['QWERTYUIOP', 'ASDFGHJKL', 'ZXCVBNM'];
     }
   </div>
 
-  <p class="g-status mt-4 min-h-7 text-center" role="status" data-wordlet-message></p>
+  <p class="g-status mt-3 min-h-7 text-center" role="status" data-wordlet-message></p>
   <p class="sr-only" aria-live="polite" data-wordlet-announce></p>
 
   <div class="mt-3 grid gap-1.5" role="group" aria-label="Keyboard" data-wordlet-keyboard>
@@ -141,6 +142,14 @@ const keyRows = ['QWERTYUIOP', 'ASDFGHJKL', 'ZXCVBNM'];
 </section>
 
 <style>
+  /* Six rows, sized so the keyboard always fits under them. */
+  .wordlet-board {
+    width: clamp(11rem, (100dvh - 24rem) * 0.833, 22rem);
+  }
+  /* Easy: the first letter, waiting in the row you are on. */
+  .wordlet-tile[data-given] {
+    color: color-mix(in srgb, var(--md-sys-color-on-surface-variant) 75%, transparent);
+  }
   @media (prefers-reduced-motion: no-preference) {
     .wordlet-tile.is-flipping {
       animation: wordlet-flip 320ms ease-in-out both;
@@ -178,11 +187,13 @@ const keyRows = ['QWERTYUIOP', 'ASDFGHJKL', 'ZXCVBNM'];
 </style>
 
 <script>
+  import { gameBar } from '~/lib/games/bar';
   import {
     MAX_GUESSES,
     STORAGE_KEY,
     WORD_LENGTH,
     answerFor,
+    ignoredHint,
     dayNumber,
     keyHints,
     liveStreak,
@@ -294,13 +305,19 @@ const keyRows = ['QWERTYUIOP', 'ASDFGHJKL', 'ZXCVBNM'];
         tile.textContent = guess[i] ?? '';
         setClasses(tile, hints ? TILE[hints[i]] : guess[i] ? TILE_TYPED : TILE_BASE);
       }
+      // Easy shows the first letter until you type over it.
+      const given =
+        saved.level === 'easy' && !guess && r === saved.guesses.length && statusOf(saved.guesses, answer) === 'playing';
+      const first = tiles[0] as HTMLElement;
+      first.toggleAttribute('data-given', given);
+      if (given) first.textContent = answer[0];
       rows[r].setAttribute(
         'aria-label',
         hints
           ? `Guess ${r + 1}: ${guess}. ${describeRow(guess, hints)}`
           : guess
             ? `Guess ${r + 1}, typing: ${guess.split('').join(' ')}`
-            : `Guess ${r + 1}, empty`,
+            : `Guess ${r + 1}, empty${given ? `. The word starts with ${answer[0]}` : ''}`,
       );
     }
 
@@ -391,7 +408,15 @@ const keyRows = ['QWERTYUIOP', 'ASDFGHJKL', 'ZXCVBNM'];
         shake(r);
         return;
       }
+      const ignored = saved.level === 'hard' ? ignoredHint(current, saved.guesses, answer) : null;
+      if (ignored) {
+        say(ignored);
+        announce.textContent = ignored;
+        shake(r);
+        return;
+      }
       busy = true;
+      bar.lock(true);
       const guess = current;
       const hints = score(guess, answer);
       current = '';
@@ -414,6 +439,7 @@ const keyRows = ['QWERTYUIOP', 'ASDFGHJKL', 'ZXCVBNM'];
         outcome = `The word was ${answer}.`;
         setKeyboardEnabled(false);
       }
+      if (status === 'playing') paintRow(r + 1, '', null);
       say(outcome);
       announce.textContent = `${guess}: ${describeRow(guess, hints)}. ${outcome}`.trim();
       showResult();
@@ -444,11 +470,32 @@ const keyRows = ['QWERTYUIOP', 'ASDFGHJKL', 'ZXCVBNM'];
       paintRow(r, current, null);
     }
 
+    const RULES = {
+      easy: `It starts with ${answer[0]}.`,
+      medium: 'Six guesses, no help.',
+      hard: 'Every hint has to be used.',
+    };
+    const bar = gameBar(root, {
+      onLevel: (level) => {
+        saved.level = level;
+        persist();
+        paintRow(0, current, null);
+        say(RULES[level]);
+      },
+    });
+    bar.set(saved.level);
+    // One word a day, so the level is settled by the first guess.
+    bar.lock(saved.guesses.length > 0);
+
     // Restore today's board.
     saved.guesses.forEach((g, r) => paintRow(r, g, score(g, answer)));
     paintKeys();
     const status = statusOf(saved.guesses, answer);
     setKeyboardEnabled(status === 'playing');
+    if (status === 'playing') {
+      paintRow(saved.guesses.length, '', null);
+      say(RULES[saved.level]);
+    }
     if (status !== 'playing') {
       say(status === 'won' ? 'Already solved today. Come back tomorrow.' : `The word was ${answer}.`);
       showResult();
@@ -474,7 +521,7 @@ const keyRows = ['QWERTYUIOP', 'ASDFGHJKL', 'ZXCVBNM'];
     });
 
     shareBtn.addEventListener('click', async () => {
-      const text = shareText(today, saved.guesses, answer);
+      const text = shareText(today, saved.guesses, answer, saved.level);
       try {
         await navigator.clipboard.writeText(text);
         const idle = shareBtn.querySelector<HTMLElement>('.share-idle')!;

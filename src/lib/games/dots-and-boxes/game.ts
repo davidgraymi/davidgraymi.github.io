@@ -1,5 +1,7 @@
 // DOM wiring for "Dots and boxes" (src/components/games/DotsAndBoxes.astro).
 // The bot thinks in ./worker.ts; the rules are in ./engine.ts.
+import { gameBar } from '../bar';
+import { arrowsEnter } from '../keys';
 import { BOXES, N, chains, completes, edgeAt, empty, horizontal, legal, safe, takeable, type Choice, type Level } from './engine';
 
 const LINE_MS = 420;
@@ -17,7 +19,6 @@ export function mount(root: HTMLElement) {
   const boxEls = $$('[data-db-box]');
   const status = $('[data-db-status]');
   const showChains = $<HTMLInputElement>('[data-db-chains]');
-  const levelBtns = $$<HTMLButtonElement>('[data-db-level]');
   const counts = { you: $('[data-db-count="you"]'), bot: $('[data-db-count="bot"]') };
   const bars = { you: $('[data-db-bar="you"]'), bot: $('[data-db-bar="bot"]') };
 
@@ -172,12 +173,7 @@ export function mount(root: HTMLElement) {
     });
   });
   showChains.addEventListener('change', render);
-  levelBtns.forEach((b) =>
-    b.addEventListener('click', () => {
-      levelBtns.forEach((o) => o.setAttribute('aria-pressed', String(o === b)));
-      level = b.dataset.dbLevel as Level;
-    }),
-  );
-  $('[data-db-new]').addEventListener('click', newGame);
+  arrowsEnter(root, () => lineEls[cursor]);
+  gameBar(root, { onLevel: (l) => (level = l), onNew: newGame });
   newGame();
 }

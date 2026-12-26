@@ -1,6 +1,8 @@
 // DOM wiring for "Rock paper scissors" (src/components/games/RockPaperScissors.astro).
 // The learner's next move is computed and stored the moment a round ends, before
 // you can throw again: `locked` is never touched between then and the reveal.
+import { gameBar, type Level } from '../bar';
+import { pageKeys } from '../keys';
 import { Learner, outcome, type Prediction, type Throw } from './model';
 
 const NAMES = ['rock', 'paper', 'scissors'] as const;
@@ -19,7 +21,8 @@ export function mount(root: HTMLElement) {
   const stat = (name: string) => $(`[data-rps-stat="${name}"]`);
   const line = $<SVGPolylineElement>('[data-rps-line]');
 
-  let learner = new Learner();
+  let level: Level = 'medium';
+  let learner = new Learner(level);
   let locked: Prediction = learner.predict();
   let rates: number[] = [];
   let score = { you: 0, bot: 0, tie: 0 };
@@ -92,7 +95,7 @@ export function mount(root: HTMLElement) {
   }
 
   function reset() {
-    learner = new Learner();
+    learner = new Learner(level);
     locked = learner.predict();
     rates = [];
     score = { you: 0, bot: 0, tie: 0 };
@@ -105,18 +108,16 @@ export function mount(root: HTMLElement) {
   }
 
   throwBtns.forEach((b, t) => b.addEventListener('click', () => play(t as Throw)));
-  $('[data-rps-reset]').addEventListener('click', reset);
   // R, P and S (or 1–3) work anywhere on the page while the game is on screen.
-  document.addEventListener('keydown', (e) => {
-    const t = e.target as HTMLElement;
-    if (e.repeat || e.metaKey || e.ctrlKey || e.altKey || t.closest('input, textarea, select, [contenteditable], dialog[open]'))
-      return;
-    const rect = root.getBoundingClientRect();
-    if (rect.bottom < 0 || rect.top > innerHeight) return;
+  pageKeys(root, (e) => {
     const i = Math.max('rps'.indexOf(e.key.toLowerCase()), '123'.indexOf(e.key));
-    if (i < 0) return;
-    e.preventDefault();
-    play(i as Throw);
+    if (i < 0) return false;
+    if (!e.repeat) play(i as Throw);
+    return true;
+  });
+  gameBar(root, {
+    onLevel: (l) => (level = l),
+    onNew: reset,
   });
 
   throwBtns.forEach((b) => (b.disabled = false));

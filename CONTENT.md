@@ -121,9 +121,15 @@ Games live on `/play` and each one opens full screen at `/play/<slug>`, with
 only a slim bar (back, how to play, full screen, theme) and the game. The page
 never scrolls, and arrow keys / Space are kept from scrolling a tall game.
 
-1. Write the game as a self-contained component in `src/components/games/`.
-2. Add an entry to `src/data/games.ts`: title, blurb, how-to-play text, who
-   you're playing against, and the write-up it came from.
+Every game has the same frame: `<GameBar />` on top (Easy, Medium, Hard, then
+New game), starting on Medium. The board and its controls should fit a 390×664
+phone and a 1280×720 laptop; charts and other extras can sit below.
+
+1. Write the game as a self-contained component in `src/components/games/`. Wire
+   the bar with `gameBar()` from `src/lib/games/bar.ts` and take keys through
+   `src/lib/games/keys.ts`. `DESIGN.md` lists the shared keys.
+2. Add an entry to `src/data/games.ts`: title, blurb, how-to-play text, what the
+   difficulty changes (`levels`), who you're playing against, and the write-up it came from.
 3. Map its slug to the component in `src/pages/play/[game].astro`.
 4. `npm run build && npm run games:thumbnails` captures its card preview in
    both themes into `src/assets/games/`. Commit those too.

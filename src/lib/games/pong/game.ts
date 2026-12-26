@@ -1,14 +1,17 @@
 // DOM wiring for "Pong" (src/components/games/Pong.astro). Physics and the
 // network live in ./engine.ts; this file runs them at a fixed 120 Hz, draws the
 // court and mirrors what the network sees and does into the readout.
-import { loop, pageKeys, reducedMotion, say, stage } from '../stage';
+import { gameBar, type Level } from '../bar';
+import { flowKey, pageKeys } from '../keys';
+import { loop, reducedMotion, say, stage } from '../stage';
 import { DECIDE_EVERY, DT, H, INSET, PADDLE_H, PADDLE_W, R, W, ACTIONS, argmax, clampPaddle, forward, moveBot, observe, serve, step, type Side } from './engine';
 import weights from './weights.json';
 
 const TARGET = 7;
 const KEY_SPEED = 2.8;
 const DRAG_SPEED = 9;
-type Level = keyof typeof weights;
+/** One network at three points in a single training run. */
+const CHECKPOINT = { easy: 'early', medium: 'later', hard: 'trained' } as const satisfies Record<Level, keyof typeof weights>;
 type Phase = 'idle' | 'serving' | 'running' | 'paused' | 'over';
 
 export function mount(root: HTMLElement) {
@@ -21,11 +24,10 @@ export function mount(root: HTMLElement) {
   const pauseBtn = $<HTMLButtonElement>('[data-pong-pause]');
   const status = $('[data-pong-status]');
   const scoreEls = { left: $('[data-pong-score="left"]'), right: $('[data-pong-score="right"]') };
-  const levelBtns = $$<HTMLButtonElement>('[data-pong-level]');
   const inputEls = $$('[data-pong-input]');
   const actionEls = $$('[data-pong-action]');
 
-  let level: Level = 'trained';
+  let level: Level = 'medium';
   let phase: Phase = 'idle';
   let score = { left: 0, right: 0 };
   let court = serve('left', Math.random);
@@ -81,7 +83,7 @@ export function mount(root: HTMLElement) {
       const d = target - court.left;
       court.left = clampPaddle(court.left + Math.sign(d) * Math.min(Math.abs(d), DRAG_SPEED * DT));
     }
-    if (ticks++ % DECIDE_EVERY === 0) action = argmax(forward(weights[level].w, observe(court)));
+    if (ticks++ % DECIDE_EVERY === 0) action = argmax(forward(weights[CHECKPOINT[level]].w, observe(court)));
     moveBot(court, action);
     const e = step(court);
     if (e.hit) longest = Math.max(longest, court.rally);
@@ -174,9 +176,9 @@ export function mount(root: HTMLElement) {
     view.redraw();
   }
   function describe() {
-    const { generation, returned } = weights[level];
+    const { generation, returned } = weights[CHECKPOINT[level]];
     const pct = `returns ${Math.round(returned * 100)}% of balls`;
-    say(status, generation ? `${generation} generations of training.` : 'Random weights.', `In testing it ${pct}.`);
+    say(status, `${generation} generations of training.`, `In testing it ${pct}.`);
   }
 
   // ---- input ----
@@ -204,16 +206,7 @@ export function mount(root: HTMLElement) {
         steer();
         return true;
       }
-      if (e.repeat) return;
-      if (k === 'p' || (k === 'escape' && phase === 'running')) {
-        if (phase === 'paused') begin();
-        else pause();
-        return true;
-      }
-      if ((k === ' ' || k === 'enter') && !veil.hidden) {
-        begin();
-        return true;
-      }
+      return flowKey(e, phase === 'running' || phase === 'serving', begin, pause);
     },
     (e) => {
       held.delete(e.key.toLowerCase());
@@ -228,14 +221,10 @@ export function mount(root: HTMLElement) {
   document.addEventListener('visibilitychange', () => document.hidden && pause());
   startBtn.addEventListener('click', begin);
   pauseBtn.addEventListener('click', () => (phase === 'paused' ? begin() : pause()));
-  $('[data-pong-new]').addEventListener('click', reset);
-  levelBtns.forEach((b) =>
-    b.addEventListener('click', () => {
-      levelBtns.forEach((o) => o.setAttribute('aria-pressed', String(o === b)));
-      level = b.dataset.pongLevel as Level;
-      reset();
-    }),
-  );
+  gameBar(root, {
+    onLevel: (l) => (level = l),
+    onNew: reset,
+  });
   if (actionEls.length !== ACTIONS.length) throw new Error('readout and network disagree');
   startBtn.disabled = false;
   reset();

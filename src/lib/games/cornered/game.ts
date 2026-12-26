@@ -1,6 +1,8 @@
 // DOM wiring for "Cornered" (src/components/games/Cornered.astro). The chase is in
 // ./engine.ts. ./worker.ts plans each pursuer step while they walk the last one.
-import { loop, pageKeys, say, stage } from '../stage';
+import { gameBar } from '../bar';
+import { flowKey, pageKeys } from '../keys';
+import { loop, say, stage } from '../stage';
 import { CELLS, LIVES, W, YOUR_SPEED, advance, give, place, regroup, world, type Dir, type Level } from './engine';
 
 const CAUGHT_MS = 1300;
@@ -17,7 +19,6 @@ export function mount(root: HTMLElement) {
   const pauseBtn = $<HTMLButtonElement>('[data-cn-pause]');
   const status = $('[data-cn-status]');
   const routes = $<HTMLInputElement>('[data-cn-routes]');
-  const levelBtns = $$<HTMLButtonElement>('[data-cn-level]');
   const pips = $$('[data-cn-pip]');
   const livesEl = $('[data-cn-lives]');
   const leftEl = $('[data-cn-left]');
@@ -190,6 +191,21 @@ export function mount(root: HTMLElement) {
     clock.start();
     canvas.scrollIntoView({ block: 'nearest' });
   }
+  function reset() {
+    clock.stop();
+    request++;
+    phase = 'idle';
+    w = world(level);
+    lives = LIVES;
+    show();
+    view.redraw();
+    message.textContent = 'Collect every dot';
+    startBtn.textContent = 'Start';
+    veil.hidden = false;
+    pauseBtn.disabled = true;
+    pauseBtn.textContent = 'Pause';
+    say(status, 'Swipe, or use the arrow keys.');
+  }
   function pause() {
     if (phase !== 'running' && phase !== 'ready' && phase !== 'caught') return;
     resumeTo = phase === 'running' ? 'ready' : phase;
@@ -218,11 +234,7 @@ export function mount(root: HTMLElement) {
   const KEYS: Record<string, Dir> = { ArrowUp: 0, ArrowRight: 1, ArrowDown: 2, ArrowLeft: 3, w: 0, d: 1, s: 2, a: 3 };
   pageKeys(root, (e) => {
     const key = e.key.length === 1 ? e.key.toLowerCase() : e.key;
-    if (key === ' ' || key === 'p') {
-      if (phase === 'idle' || phase === 'over' || phase === 'paused') go();
-      else pause();
-      return true;
-    }
+    if (flowKey(e, phase === 'running' || phase === 'ready' || phase === 'caught', go, pause)) return true;
     const d = KEYS[key];
     if (d === undefined || phase === 'idle' || phase === 'over') return false;
     steer(d);
@@ -246,24 +258,15 @@ export function mount(root: HTMLElement) {
 
   startBtn.addEventListener('click', go);
   pauseBtn.addEventListener('click', () => (phase === 'paused' ? resume() : pause()));
+  addEventListener('blur', pause);
   document.addEventListener('visibilitychange', () => document.hidden && pause());
   new IntersectionObserver((es) => es.some((e) => !e.isIntersecting) && pause()).observe(canvas);
   routes.addEventListener('change', () => view.redraw());
-  levelBtns.forEach((b) =>
-    b.addEventListener('click', () => {
-      levelBtns.forEach((o) => o.setAttribute('aria-pressed', String(o === b)));
-      level = b.dataset.cnLevel as Level;
-      // The number of pursuers changes with the level, so a new maze starts.
-      if (phase === 'idle' || phase === 'over') {
-        if (phase === 'idle') w = world(level);
-        view.redraw();
-      } else begin();
-    }),
-  );
-  $('[data-cn-new]').addEventListener('click', begin);
+  gameBar(root, {
+    onLevel: (l) => (level = l),
+    onNew: reset,
+  });
 
-  show();
-  view.redraw();
-  message.textContent = 'Collect every dot';
   startBtn.disabled = false;
+  reset();
 }

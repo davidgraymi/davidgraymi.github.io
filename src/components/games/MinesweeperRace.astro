@@ -5,55 +5,40 @@
  * explain the next step on your board. Markup ships with the page; the code loads
  * when the game nears the viewport.
  */
+import GameBar from './GameBar.astro';
 import { CELLS, H, W, name } from '~/lib/games/minesweeper-race/engine';
 
-const levels = [
-  { id: 'easy', label: 'Easy' },
-  { id: 'medium', label: 'Medium' },
-  { id: 'hard', label: 'Hard' },
-];
 const cells = Array.from({ length: CELLS }, (_, i) => i);
 ---
 
 <section class="ms g-root not-prose my-12" data-ms aria-label="Minesweeper race against a constraint solver">
   <div class="ms-fit mx-auto">
-    <div class="flex items-center justify-between gap-3">
-      <div class="g-seg" role="group" aria-label="Difficulty">
-        {
-          levels.map((l) => (
-            <button type="button" class="g-seg-btn" data-ms-level={l.id} aria-pressed={l.id === 'medium' ? 'true' : 'false'}>
-              {l.label}
-            </button>
-          ))
-        }
-      </div>
-      <button type="button" class="g-btn g-btn-plain" data-ms-new>New game</button>
-    </div>
+    <GameBar />
 
-    <dl class="g-stats mt-4">
-      <div class="flex flex-col-reverse"><dt class="g-stat-label">Your squares left</dt><dd class="g-stat-value" data-ms-left="you">–</dd></div>
+    <dl class="g-stats mt-3">
+      <div class="flex flex-col-reverse"><dt class="g-stat-label">You have left</dt><dd class="g-stat-value" data-ms-left="you">–</dd></div>
       <div class="flex flex-col-reverse"><dt class="g-stat-label">Time</dt><dd class="g-stat-value" data-ms-time>0:00</dd></div>
-      <div class="flex flex-col-reverse"><dt class="g-stat-label">Bot's squares left</dt><dd class="g-stat-value text-primary" data-ms-left="bot">–</dd></div>
+      <div class="flex flex-col-reverse"><dt class="g-stat-label">Bot has left</dt><dd class="g-stat-value text-primary" data-ms-left="bot">–</dd></div>
     </dl>
-    <div class="ms-bars mt-3" aria-hidden="true">
+    <div class="ms-bars mt-2" aria-hidden="true">
       <div><span data-ms-bar="you"></span></div>
       <div><span data-ms-bar="bot"></span></div>
     </div>
 
-    <div class="g-tray mt-3 p-2.5 sm:p-3">
+    <div class="g-tray mt-2 p-2.5 sm:p-3">
       <div class="ms-board" style={`--w:${W};--h:${H}`} role="group" aria-label="Board. Arrow keys move, Enter opens, F flags.">
         {cells.map((c) => <button type="button" class="ms-cell" data-ms-cell data-state="hidden" tabindex="-1" aria-label={name(c)} />)}
       </div>
     </div>
 
-    <div class="mt-4 flex items-center justify-between gap-3">
+    <div class="mt-2 flex items-center justify-between gap-3">
       <label class="flex min-h-11 cursor-pointer items-center gap-2.5 text-[0.875rem] text-on-surface-variant">
         <input type="checkbox" class="g-switch" data-ms-flag />
         <span>Place flags <span class="g-num">(<span data-ms-mines>15</span> left)</span></span>
       </label>
       <button type="button" class="g-btn g-btn-tonal g-btn-sm" data-ms-hint disabled>Hint</button>
     </div>
-    <p class="g-status mt-2 min-h-13 text-center" data-ms-status aria-live="polite">Loading the board…</p>
+    <p class="g-status mt-1 min-h-13 text-center" data-ms-status aria-live="polite">Loading the board…</p>
     <p class="g-spec mt-2"><span>15 mines</span><span>No guessing needed</span></p>
   </div>
 </section>
@@ -74,7 +59,7 @@ const cells = Array.from({ length: CELLS }, (_, i) => i);
 
 <style>
   .ms-fit {
-    max-width: clamp(20rem, (100dvh - 28rem) * 0.9, 32rem);
+    max-width: clamp(17.75rem, (100dvh - 27rem) * 0.9, 32rem);
   }
   .ms-bars {
     display: grid;

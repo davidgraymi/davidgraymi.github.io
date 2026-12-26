@@ -1,6 +1,8 @@
 // DOM wiring for "Cut off" (src/components/games/CutOff.astro). The rules and the
 // search are in ./engine.ts; the bot decides in ./worker.ts between two ticks.
-import { loop, pageKeys, reducedMotion, say, stage } from '../stage';
+import { gameBar } from '../bar';
+import { flowKey, pageKeys } from '../keys';
+import { loop, reducedMotion, say, stage } from '../stage';
 import { LEVELS, N, choose, start, territory, tick, type Dir, type Level } from './engine';
 
 const TICK_MS = 120;
@@ -18,7 +20,6 @@ export function mount(root: HTMLElement) {
   const pauseBtn = $<HTMLButtonElement>('[data-co-pause]');
   const status = $('[data-co-status]');
   const overlay = $<HTMLInputElement>('[data-co-overlay]');
-  const levelBtns = $$<HTMLButtonElement>('[data-co-level]');
   const pips = { you: $$('[data-co-pip="you"]'), bot: $$('[data-co-pip="bot"]') };
   const scoreEls = { you: $('[data-co-score="you"]'), bot: $('[data-co-score="bot"]') };
   const bar = $('[data-co-bar]');
@@ -202,6 +203,20 @@ export function mount(root: HTMLElement) {
     clock.start();
     canvas.scrollIntoView({ block: 'nearest' });
   }
+  function reset() {
+    clock.stop();
+    phase = 'idle';
+    score = { you: 0, bot: 0 };
+    round = 0;
+    setRound();
+    view.redraw();
+    message.textContent = 'Outlast the bot';
+    startBtn.textContent = 'Start match';
+    veil.hidden = false;
+    pauseBtn.disabled = true;
+    pauseBtn.textContent = 'Pause';
+    say(status, 'Swipe, or use the arrow keys.');
+  }
   function pause() {
     if (phase !== 'running' && phase !== 'between') return;
     resumeTo = phase;
@@ -231,11 +246,7 @@ export function mount(root: HTMLElement) {
   const KEYS: Record<string, Dir> = { ArrowUp: 0, ArrowRight: 1, ArrowDown: 2, ArrowLeft: 3, w: 0, d: 1, s: 2, a: 3 };
   pageKeys(root, (e) => {
     const key = e.key.length === 1 ? e.key.toLowerCase() : e.key;
-    if (key === ' ' || key === 'p') {
-      if (phase === 'running' || phase === 'between') pause();
-      else go();
-      return true;
-    }
+    if (flowKey(e, phase === 'running' || phase === 'between', go, pause)) return true;
     const d = KEYS[key];
     if (d === undefined || phase === 'idle' || phase === 'over') return false;
     steer(d);
@@ -259,19 +270,12 @@ export function mount(root: HTMLElement) {
 
   startBtn.addEventListener('click', go);
   pauseBtn.addEventListener('click', () => (phase === 'paused' ? resume() : pause()));
+  addEventListener('blur', pause);
   document.addEventListener('visibilitychange', () => document.hidden && pause());
   new IntersectionObserver((es) => es.some((e) => !e.isIntersecting) && pause()).observe(canvas);
   overlay.addEventListener('change', () => view.redraw());
-  levelBtns.forEach((b) =>
-    b.addEventListener('click', () => {
-      levelBtns.forEach((o) => o.setAttribute('aria-pressed', String(o === b)));
-      level = b.dataset.coLevel as Level;
-    }),
-  );
-  $('[data-co-new]').addEventListener('click', begin);
+  gameBar(root, { onLevel: (l) => (level = l), onNew: reset });
 
-  show();
-  view.redraw();
-  message.textContent = 'Outlast the bot';
   startBtn.disabled = false;
+  reset();
 }

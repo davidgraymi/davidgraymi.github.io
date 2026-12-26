@@ -7,6 +7,13 @@
  * Markup ships with the page; the code and the 2.5 MB of weights load when the
  * game nears the viewport.
  */
+import GameBar from './GameBar.astro';
+import type { Level } from '~/lib/games/bar';
+
+interface Props {
+  level?: Level;
+}
+const { level } = Astro.props;
 const cols = Array.from({ length: 7 }, (_, c) => c);
 const rows = Array.from({ length: 6 }, (_, r) => 5 - r); // top row first
 const R = 15; // readiness ring radius
@@ -14,14 +21,8 @@ const CIRC = 2 * Math.PI * R;
 ---
 
 <section class="c4-game g-root not-prose my-12" data-c4 aria-label="Four in a row against the thinking model">
-  <div class="c4-stage mx-auto max-w-[34rem]">
-    <div class="flex items-center justify-between gap-3">
-      <div class="g-seg" role="group" aria-label="Who moves first">
-        <button type="button" class="g-seg-btn" data-c4-first="human" aria-pressed="true">You first</button>
-        <button type="button" class="g-seg-btn" data-c4-first="model" aria-pressed="false">Model first</button>
-      </div>
-      <button type="button" class="g-btn g-btn-plain" data-c4-new>New game</button>
-    </div>
+  <div class="c4-stage mx-auto">
+    <GameBar level={level} />
 
     <!-- The model's confidence in each column, live, right above the column it's about. -->
     <div class="c4-bars" aria-hidden="true">
@@ -50,7 +51,7 @@ const CIRC = 2 * Math.PI * R;
       }
     </div>
 
-    <div class="mt-7 flex items-center justify-center gap-4">
+    <div class="mt-4 flex min-h-11 items-center justify-center gap-4">
       <svg class="c4-ring shrink-0" viewBox="0 0 40 40" width="40" height="40" aria-hidden="true">
         <circle cx="20" cy="20" r={R} class="c4-ring-track"></circle>
         <circle
@@ -67,7 +68,11 @@ const CIRC = 2 * Math.PI * R;
       <p class="c4-status g-status" data-c4-status aria-live="polite">Loading the model…</p>
     </div>
 
-    <p class="g-spec mt-5">
+    <label class="mx-auto mt-2 flex min-h-11 w-fit cursor-pointer items-center gap-2.5 text-[0.875rem] text-on-surface-variant">
+      <input type="checkbox" class="g-switch" data-c4-second />
+      Let the model go first
+    </label>
+    <p class="g-spec mt-2">
       <span>1.25M parameters</span><span>No search</span><span>Runs on your device</span>
     </p>
   </div>
@@ -102,13 +107,18 @@ const CIRC = 2 * Math.PI * R;
     --c4-gap: 2.4%;
   }
 
+  /* As big as the screen allows with the bars and status still in view. */
+  .c4-stage {
+    max-width: clamp(18rem, 100dvh - 21rem, 34rem);
+  }
+
   /* ---- confidence bars ---- */
   .c4-bars {
     display: grid;
     grid-template-columns: repeat(7, 1fr);
     gap: var(--c4-gap);
     height: 4.5rem;
-    margin-top: 2rem;
+    margin-top: 0.75rem;
     padding: 0 var(--c4-gap);
   }
   .c4-bar-slot {
@@ -155,8 +165,8 @@ const CIRC = 2 * Math.PI * R;
   .c4-col {
     display: flex;
     flex-direction: column;
-    gap: 0.55rem;
-    padding: 0.45rem 0;
+    gap: 0.4rem;
+    padding: 0.35rem 0;
     border-radius: 999px;
     cursor: pointer;
     transition: background 220ms var(--c4-ease);

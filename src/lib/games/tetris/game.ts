@@ -6,8 +6,10 @@
  * Two Tetris instances share a seed (so both see the same pieces in the same
  * order). The human plays with gravity and a lock delay; the agent picks a
  * placement with the trained value network, then walks its piece there at a
- * human-ish pace chosen by the speed setting.
+ * human-ish pace chosen by the difficulty.
  */
+import { gameBar, type Level } from '../bar';
+import { flowKey, gameKeys, inPlayer } from '../keys';
 import { HEIGHT, SHAPES, WIDTH, Tetris, type Board } from './engine';
 import { bestPlacement, type Plan } from './bot';
 
@@ -18,8 +20,8 @@ const DAS_MS = 150;
 const ARR_MS = 45;
 const SOFT_DROP_MS = 35;
 
-/** Milliseconds the agent spends per piece, by speed setting. */
-const BOT_PACE: Record<string, number> = { relaxed: 2200, even: 1300, flat: 550 };
+/** Milliseconds the agent spends per piece. It picks the same placements at every level. */
+const BOT_PACE: Record<Level, number> = { easy: 2200, medium: 1300, hard: 550 };
 
 type Phase = 'idle' | 'countdown' | 'running' | 'paused' | 'over';
 type Side = 'human' | 'bot';
@@ -57,10 +59,8 @@ export function mount(root: HTMLElement) {
   const message = $('[data-tvb-message]');
   const startBtn = $<HTMLButtonElement>('[data-tvb-start]');
   const pauseBtn = $<HTMLButtonElement>('[data-tvb-action="pause"]');
-  const restartBtn = $<HTMLButtonElement>('[data-tvb-action="restart"]');
   const planToggle = $<HTMLInputElement>('[data-tvb-plan]');
   const live = $('[data-tvb-live]');
-  const speedBtns = Array.from(root.querySelectorAll<HTMLButtonElement>('[data-tvb-speed]'));
 
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 
@@ -89,7 +89,7 @@ export function mount(root: HTMLElement) {
   let botState: BotState;
   let remaining = MATCH_MS;
   let countdown = 0;
-  let speed = 'even';
+  let level: Level = 'medium';
   let gravityAcc = 0;
   let lockAcc = 0;
   let lockResets = 0;
@@ -142,7 +142,7 @@ export function mount(root: HTMLElement) {
       return;
     }
     botState.t += dt;
-    const pace = BOT_PACE[speed];
+    const pace = BOT_PACE[level];
     const think = pace * 0.35;
     const walk = pace * 0.5;
     if (!reducedMotion.matches && botState.t > think) {
@@ -281,6 +281,20 @@ export function mount(root: HTMLElement) {
     startLoop();
   }
 
+  function reset() {
+    cancelAnimationFrame(raf);
+    newMatch();
+    phase = 'idle';
+    overlay.hidden = false;
+    message.textContent = 'Ready when you are.';
+    startBtn.hidden = false;
+    startBtn.textContent = 'Start match';
+    pauseBtn.disabled = true;
+    setPauseLabel();
+    refreshStats();
+    render();
+  }
+
   function pause() {
     if (phase !== 'running' && phase !== 'countdown') return;
     phase = 'paused';
@@ -325,7 +339,6 @@ export function mount(root: HTMLElement) {
 
   function setPauseLabel() {
     pauseBtn.textContent = phase === 'paused' ? 'Resume' : 'Pause';
-    pauseBtn.setAttribute('aria-pressed', String(phase === 'paused'));
   }
 
   // ---- output ----
@@ -470,40 +483,32 @@ export function mount(root: HTMLElement) {
     ArrowRight: 'right',
     ArrowUp: 'cw',
     x: 'cw',
-    X: 'cw',
     z: 'ccw',
-    Z: 'ccw',
     ' ': 'drop',
     ArrowDown: 'soft',
   };
 
-  field.addEventListener('keydown', (e) => {
-    const action = KEYS[e.key];
-    // Only when the board itself has focus, so Space on a button stays a click.
-    if (!action || phase !== 'running' || e.target !== field) return;
-    e.preventDefault();
-    if (e.repeat && action !== 'soft') return;
-    if (action === 'left' || action === 'right') hold(action, true);
-    else if (action === 'soft') softDrop = true;
-    else act(action);
-  });
-  field.addEventListener('keyup', (e) => {
-    const action = KEYS[e.key];
-    if (action === 'left' || action === 'right') hold(action, false);
-    else if (action === 'soft') softDrop = false;
-  });
-
-  root.addEventListener('keydown', (e) => {
-    if (e.target instanceof HTMLInputElement) return;
-    if (e.key === 'p' || e.key === 'P' || (e.key === 'Escape' && phase === 'running')) {
-      e.preventDefault();
-      if (phase === 'paused') resume();
-      else pause();
-    } else if ((e.key === 'Enter' || e.key === ' ') && e.target === field && (phase === 'idle' || phase === 'over')) {
-      e.preventDefault();
-      start();
-    }
-  });
+  gameKeys(
+    root,
+    (e) => {
+      const key = e.key.length === 1 ? e.key.toLowerCase() : e.key;
+      const action = KEYS[key];
+      const playing = phase === 'running' || phase === 'countdown';
+      // Space drops here, so only P and Esc pause.
+      if (!(playing && key === ' ') && flowKey(e, playing, () => (phase === 'paused' ? resume() : start()), pause)) return true;
+      if (!action || !playing) return false;
+      if (phase !== 'running' || (e.repeat && action !== 'soft')) return true;
+      if (action === 'left' || action === 'right') hold(action, true);
+      else if (action === 'soft') softDrop = true;
+      else act(action);
+      return true;
+    },
+    (e) => {
+      const action = KEYS[e.key.length === 1 ? e.key.toLowerCase() : e.key];
+      if (action === 'left' || action === 'right') hold(action, false);
+      else if (action === 'soft') softDrop = false;
+    },
+  );
 
   // Touch pad. Pointer events keep focus on the board and let left/right auto-repeat.
   root.querySelectorAll<HTMLButtonElement>('[data-tvb-pad]').forEach((btn) => {
@@ -531,25 +536,18 @@ export function mount(root: HTMLElement) {
 
   startBtn.addEventListener('click', () => (phase === 'paused' ? resume() : start()));
   pauseBtn.addEventListener('click', () => (phase === 'paused' ? resume() : pause()));
-  restartBtn.addEventListener('click', () => start());
   planToggle.addEventListener('change', render);
 
-  speedBtns.forEach((btn) =>
-    btn.addEventListener('click', () => {
-      speed = btn.dataset.tvbSpeed!;
-      speedBtns.forEach((b) => {
-        const on = b === btn;
-        b.classList.toggle('active', on);
-        b.setAttribute('aria-pressed', String(on));
-      });
-    }),
-  );
+  gameBar(root, { onLevel: (l) => (level = l), onNew: reset });
 
-  // Pause when the player leaves: tab hidden, or focus moves out of the game.
+  // Pause when the player leaves: tab hidden, window switched, or (in an article,
+  // where the game needs focus for its keys) focus moves out of the game.
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) pause();
   });
+  addEventListener('blur', pause);
   root.addEventListener('focusout', (e) => {
+    if (inPlayer()) return;
     const next = e.relatedTarget as Node | null;
     if (phase === 'running' && (!next || !root.contains(next))) pause();
   });

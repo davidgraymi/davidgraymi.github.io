@@ -1,11 +1,14 @@
 // DOM wiring for "Snake duel" (src/components/games/SnakeDuel.astro). Rules and
 // the agent live in ./engine.ts. Both snakes commit to a turn, then move at the
 // same moment; the agent never sees which key you are holding.
-import { loop, pageKeys, reducedMotion, say, stage } from '../stage';
-import { N, TARGET, choose, newDuel, opposite, step, winner, type Choice, type Dir } from './engine';
+import { gameBar, type Level } from '../bar';
+import { flowKey, pageKeys } from '../keys';
+import { loop, reducedMotion, say, stage } from '../stage';
+import { N, TARGET, choose, impulse, newDuel, opposite, step, winner, type Choice, type Dir } from './engine';
 import weights from './weights.json';
 
-const PACE: Record<string, number> = { relaxed: 190, even: 135, quick: 90 };
+/** Milliseconds per move. On Easy the agent also skips looking a move ahead. */
+const PACE: Record<Level, number> = { easy: 190, medium: 135, hard: 90 };
 const BAR_MAX_REM = 2.6;
 const DEATHS = { wall: 'hit the wall', self: 'ran into itself', other: 'ran into the other snake', 'head-on': 'met head-on' } as const;
 type Phase = 'idle' | 'ready' | 'running' | 'paused' | 'over';
@@ -21,7 +24,6 @@ export function mount(root: HTMLElement) {
   const status = $('[data-sd-status]');
   const bars = $$('[data-sd-bar]');
   const pcts = $$('[data-sd-pct]');
-  const paceBtns = $$<HTMLButtonElement>('[data-sd-pace]');
   const stat = (n: string) => $(`[data-sd-stat="${n}"]`);
 
   let phase: Phase = 'idle';
@@ -29,7 +31,8 @@ export function mount(root: HTMLElement) {
   let prev = game.snakes.map((s) => s.body.slice());
   let choice: Choice = { dir: 2, values: [null, null, null, null] };
   let turns: Dir[] = [];
-  let pace = 'even';
+  let level: Level = 'medium';
+  const decide = () => (level === 'easy' ? impulse : choose)(weights.w, game, 1);
   let acc = 0;
   let wait = 0;
   const wins = { you: 0, bot: 0 };
@@ -49,7 +52,7 @@ export function mount(root: HTMLElement) {
       ctx.fill();
     }
     // Slide between cells, so it moves smoothly at any speed.
-    const t = phase === 'running' && !reducedMotion() ? Math.min(1, acc / PACE[pace]) : 1;
+    const t = phase === 'running' && !reducedMotion() ? Math.min(1, acc / PACE[level]) : 1;
     game.snakes.forEach((s, i) => {
       const pts = s.body.map(xy);
       const old = prev[i].map(xy);
@@ -113,7 +116,7 @@ export function mount(root: HTMLElement) {
     if (game.snakes.some((s, i) => s.eaten !== before[i])) scores();
     const won = winner(game);
     if (won !== null) return finish(won);
-    choice = choose(weights.w, game, 1);
+    choice = decide();
     readout();
   }
 
@@ -143,8 +146,8 @@ export function mount(root: HTMLElement) {
       if (wait <= 0) phase = 'running';
     } else if (phase === 'running') {
       acc += dt;
-      while (acc >= PACE[pace] && phase === 'running') {
-        acc -= PACE[pace];
+      while (acc >= PACE[level] && phase === 'running') {
+        acc -= PACE[level];
         tick();
       }
     }
@@ -161,7 +164,7 @@ export function mount(root: HTMLElement) {
     prev = game.snakes.map((s) => s.body.slice());
     turns = [];
     acc = 0;
-    choice = choose(weights.w, game, 1);
+    choice = decide();
     readout();
     scores();
   }
@@ -207,16 +210,7 @@ export function mount(root: HTMLElement) {
       if (!e.repeat) turn(KEYS[k]);
       return true;
     }
-    if (e.repeat) return;
-    if (k === 'p' || (k === 'escape' && phase === 'running')) {
-      if (phase === 'paused') begin();
-      else pause();
-      return true;
-    }
-    if ((k === ' ' || k === 'enter') && !veil.hidden) {
-      begin();
-      return true;
-    }
+    return flowKey(e, phase === 'running' || phase === 'ready', begin, pause);
   });
   // Swipe anywhere on the board. Turns register mid-swipe, so one drag can steer twice.
   let from: [number, number] | null = null;
@@ -239,13 +233,7 @@ export function mount(root: HTMLElement) {
   document.addEventListener('visibilitychange', () => document.hidden && pause());
   startBtn.addEventListener('click', begin);
   pauseBtn.addEventListener('click', () => (phase === 'paused' ? begin() : pause()));
-  $('[data-sd-new]').addEventListener('click', reset);
-  paceBtns.forEach((b) =>
-    b.addEventListener('click', () => {
-      paceBtns.forEach((o) => o.setAttribute('aria-pressed', String(o === b)));
-      pace = b.dataset.sdPace!;
-    }),
-  );
+  gameBar(root, { onLevel: (l) => (level = l), onNew: reset });
   startBtn.disabled = false;
   reset();
 }

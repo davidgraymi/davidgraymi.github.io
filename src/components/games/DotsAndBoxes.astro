@@ -5,13 +5,9 @@
  * page; the code loads when the game nears the viewport, and the bot thinks in a
  * Web Worker.
  */
+import GameBar from './GameBar.astro';
 import { BOXES, EDGES, N, edgeAt, horizontal } from '~/lib/games/dots-and-boxes/engine';
 
-const levels = [
-  { id: 'easy', label: 'Easy' },
-  { id: 'medium', label: 'Medium' },
-  { id: 'hard', label: 'Hard' },
-];
 const lines = Array.from({ length: EDGES }, (_, e) => {
   const { x, y } = edgeAt(e);
   return horizontal(e) ? { flat: true, x, y: y - 0.5 } : { flat: false, x: x - 0.5, y };
@@ -23,18 +19,7 @@ const at = (p: { x: number; y: number }) => `--x:${p.x};--y:${p.y}`;
 
 <section class="db g-root not-prose my-12" data-db aria-label="Dots and boxes against a chain-counting search">
   <div class="db-fit mx-auto">
-    <div class="flex items-center justify-between gap-3">
-      <div class="g-seg" role="group" aria-label="Difficulty">
-        {
-          levels.map((l) => (
-            <button type="button" class="g-seg-btn" data-db-level={l.id} aria-pressed={l.id === 'medium' ? 'true' : 'false'}>
-              {l.label}
-            </button>
-          ))
-        }
-      </div>
-      <button type="button" class="g-btn g-btn-plain" data-db-new>New game</button>
-    </div>
+    <GameBar />
 
     <div class="mt-6 px-1">
       <dl class="flex items-baseline justify-between">
