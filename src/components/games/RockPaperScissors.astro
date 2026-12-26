@@ -1,0 +1,273 @@
+---
+/**
+ * "Rock paper scissors": a learner that starts out guessing and updates after
+ * every throw, in the browser. It locks in its move before you throw; the bars
+ * over the tray show what it had expected once the round is over. Markup ships
+ * with the page; the code loads when the game nears the viewport.
+ */
+const throws = [
+  { name: 'Rock', key: 'R' },
+  { name: 'Paper', key: 'P' },
+  { name: 'Scissors', key: 'S' },
+];
+const sides = [
+  { id: 'you', label: 'You' },
+  { id: 'bot', label: 'Model' },
+];
+---
+
+<section class="rps g-root not-prose my-12" data-rps aria-label="Rock paper scissors against a model that learns you">
+  <svg class="hidden" aria-hidden="true">
+    <symbol id="rps-rock" viewBox="0 0 48 48">
+      <path d="M14.5 13.5 25 9l11 5.5 5 11-4.5 10.5L25 39.5 11.5 37 7 25.5z"></path>
+      <path d="m14.5 13.5 8 8.5L36 14.5M22.5 22l-3 15.8M22.5 22l14 14" class="rps-crease"></path>
+    </symbol>
+    <symbol id="rps-paper" viewBox="0 0 48 48">
+      <path d="M12 7h17l8 8v26H12z"></path>
+      <path d="M29 7v8h8M18 23h13M18 29h13M18 35h8" class="rps-crease"></path>
+    </symbol>
+    <symbol id="rps-scissors" viewBox="0 0 48 48">
+      <path d="M17.6 30.5 32.5 6.5M30.4 30.5 15.5 6.5" fill="none"></path>
+      <circle cx="14.5" cy="35.5" r="5.8"></circle>
+      <circle cx="33.5" cy="35.5" r="5.8"></circle>
+    </symbol>
+  </svg>
+
+  <div class="mx-auto max-w-[34rem]">
+    <div class="flex items-center justify-between gap-3">
+      <p class="g-note">What it expected you to throw</p>
+      <button type="button" class="g-btn g-btn-plain" data-rps-reset>Forget me</button>
+    </div>
+
+    <!-- What it expected, right above the throw it's about. Text, so nobody misses it. -->
+    <div class="rps-bars">
+      {
+        throws.map((t) => (
+          <div class="rps-bar-slot">
+            <span class="rps-pct">
+              <span class="sr-only">{t.name}: </span>
+              <span data-rps-pct />
+            </span>
+            <span class="rps-bar" data-rps-bar aria-hidden="true" />
+          </div>
+        ))
+      }
+    </div>
+
+    <div class="g-tray mt-2.5 grid gap-3 p-3 sm:gap-4 sm:p-4">
+      <div class="grid grid-cols-3 gap-2.5 sm:gap-3">
+        {
+          throws.map((t) => (
+            <button type="button" class="rps-throw g-key" data-rps-throw aria-keyshortcuts={t.key} disabled>
+              <svg class="rps-icon" aria-hidden="true">
+                <use href={`#rps-${t.name.toLowerCase()}`} />
+              </svg>
+              <span class="flex items-center gap-1.5 text-[0.875rem]">
+                {t.name}
+                <kbd class="g-kbd pointer-coarse:hidden">{t.key}</kbd>
+              </span>
+            </button>
+          ))
+        }
+      </div>
+      <div class="grid grid-cols-2 gap-2.5 sm:gap-3">
+        {
+          sides.map((s) => (
+            <div class="g-well rps-hand" data-rps-hand={s.id} data-hand="hidden">
+              <span class="rps-side">{s.label}</span>
+              {throws.map((t) => (
+                <svg class="rps-icon" data-icon={t.name.toLowerCase()} aria-hidden="true">
+                  <use href={`#rps-${t.name.toLowerCase()}`} />
+                </svg>
+              ))}
+              <span class="rps-hidden">{s.id === 'bot' ? 'Locked in' : 'Your throw'}</span>
+            </div>
+          ))
+        }
+      </div>
+    </div>
+
+    <p class="rps-status g-status mt-6 text-center" data-rps-status aria-live="polite">Loading…</p>
+
+    <dl class="g-stats mt-5">
+      <div class="flex flex-col-reverse"><dt class="g-stat-label">You</dt><dd class="g-stat-value" data-rps-stat="you">0</dd></div>
+      <div class="flex flex-col-reverse"><dt class="g-stat-label">Ties</dt><dd class="g-stat-value" data-rps-stat="tie">0</dd></div>
+      <div class="flex flex-col-reverse"><dt class="g-stat-label">Model</dt><dd class="g-stat-value" data-rps-stat="bot">0</dd></div>
+      <div class="flex flex-col-reverse"><dt class="g-stat-label">Its win rate</dt><dd class="g-stat-value text-primary" data-rps-stat="rate">—</dd></div>
+    </dl>
+
+    <div class="g-card mt-5 px-4 pt-3.5 pb-4">
+      <div class="flex items-center justify-between gap-3">
+        <p class="g-eyebrow">Its win rate, round by round</p>
+        <p class="g-note flex items-center gap-2"><span class="rps-dash" aria-hidden="true"></span>1 in 3 is luck</p>
+      </div>
+      <svg class="rps-chart mt-3" viewBox="0 0 300 72" preserveAspectRatio="none" role="img" aria-label="The model's win rate over time, against the one in three expected by chance">
+        <line x1="0" x2="300" y1="48" y2="48" class="rps-chance"></line>
+        <polyline class="rps-line" data-rps-line points=""></polyline>
+      </svg>
+    </div>
+
+    <p class="g-spec mt-5"><span>Starts from zero</span><span>Learns live</span><span>Stays in this browser</span></p>
+  </div>
+</section>
+
+<script>
+  document.querySelectorAll<HTMLElement>('[data-rps]').forEach((root) => {
+    const io = new IntersectionObserver(
+      (entries) => {
+        if (!entries.some((e) => e.isIntersecting)) return;
+        io.disconnect();
+        import('~/lib/games/rock-paper-scissors/game').then(({ mount }) => mount(root));
+      },
+      { rootMargin: '300px 0px' },
+    );
+    io.observe(root);
+  });
+</script>
+
+<style>
+  /* ---- what it expected ---- */
+  .rps-bars {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 0.75rem;
+    height: 4.75rem;
+    padding: 0 1rem;
+  }
+  .rps-bar-slot {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 0.35rem;
+  }
+  .rps-bar {
+    width: 1rem;
+    height: 3px;
+    border-radius: 999px;
+    background: var(--md-sys-color-outline-variant);
+    transition:
+      height 260ms var(--g-ease),
+      background-color 260ms var(--g-ease);
+  }
+  .rps-bar[data-top] {
+    background: var(--md-sys-color-primary);
+  }
+  .rps-pct {
+    font-size: 0.75rem;
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+    color: var(--md-sys-color-on-surface-variant);
+  }
+  .rps-pct :global([data-top]) {
+    color: var(--md-sys-color-primary);
+    font-weight: 600;
+  }
+
+  /* ---- hands ---- */
+  .rps-icon {
+    width: 3rem;
+    height: 3rem;
+    fill: color-mix(in srgb, currentColor 14%, transparent);
+    stroke: currentColor;
+    stroke-width: 2.2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .rps-throw {
+    gap: 0.35rem;
+    align-content: center;
+    min-height: 7.5rem;
+    border-radius: 1.1rem;
+  }
+  .rps-throw[data-last] {
+    background: var(--g-fill-strong);
+    box-shadow: inset 0 0 0 1.5px var(--g-hair);
+  }
+  .rps-hand {
+    display: grid;
+    place-items: center;
+    height: 8.5rem;
+    border-radius: 1.1rem;
+    transition: box-shadow 260ms var(--g-ease);
+  }
+  .rps-hand[data-rps-hand='bot'] {
+    color: var(--md-sys-color-primary);
+  }
+  .rps-hand > * {
+    grid-area: 1 / 1;
+  }
+  .rps-side {
+    place-self: start;
+    padding: 0.6rem 0.85rem;
+    font-size: 0.8125rem;
+    font-weight: 600;
+  }
+  .rps-hand .rps-icon {
+    display: none;
+    width: 4rem;
+    height: 4rem;
+  }
+  .rps-hand[data-hand='rock'] [data-icon='rock'],
+  .rps-hand[data-hand='paper'] [data-icon='paper'],
+  .rps-hand[data-hand='scissors'] [data-icon='scissors'] {
+    display: block;
+  }
+  .rps-hand.is-in .rps-icon {
+    animation: rps-in 380ms var(--g-ease);
+  }
+  .rps-hand[data-won] {
+    box-shadow: inset 0 0 0 2px currentColor;
+  }
+  .rps-hidden {
+    display: none;
+    font-size: 0.875rem;
+    color: var(--md-sys-color-on-surface-variant);
+  }
+  .rps-hand[data-hand='hidden'] .rps-hidden {
+    display: block;
+  }
+
+  .rps-status :global([data-dim]) {
+    color: var(--md-sys-color-on-surface-variant);
+    font-weight: 400;
+  }
+
+  /* ---- chart ---- */
+  .rps-chart {
+    display: block;
+    width: 100%;
+    height: 4.5rem;
+    overflow: visible;
+  }
+  .rps-chance {
+    stroke: var(--md-sys-color-outline);
+    stroke-width: 1;
+    stroke-dasharray: 4 4;
+    vector-effect: non-scaling-stroke;
+  }
+  .rps-dash {
+    width: 1.1rem;
+    border-top: 1px dashed var(--md-sys-color-outline);
+  }
+  .rps-line {
+    fill: none;
+    stroke: var(--md-sys-color-primary);
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    vector-effect: non-scaling-stroke;
+  }
+
+  @keyframes rps-in {
+    from {
+      opacity: 0;
+      transform: translateY(10px) scale(0.8) rotate(-8deg);
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .rps-hand.is-in .rps-icon {
+      animation: none;
+    }
+  }
+</style>
