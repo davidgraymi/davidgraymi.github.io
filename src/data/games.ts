@@ -30,7 +30,7 @@ export interface Game {
 export const groups = {
   model: {
     title: 'Play against the model',
-    lead: 'Each of these runs a real model or solver from one of my projects, in your browser, and shows its working.',
+    lead: 'Each of these runs a real model or solver in your browser and shows its working. Several come from my projects.',
   },
   quick: {
     title: 'Quick games',
@@ -131,6 +131,21 @@ export const games: Game[] = [
     group: 'quick',
     story: { label: 'Wordlet', href: '/work/wordlet' },
     width: 'sm',
+  },
+  {
+    slug: 'race-2048',
+    title: '2048 race',
+    blurb: 'You and the bot get the same tiles in the same order, and 200 moves each. The only difference is how well you merge.',
+    howTo: [
+      'Slide all your tiles one way. Two equal tiles that meet become one worth double, and that is what you score. After 200 moves, or when neither of you can move, the higher score wins.',
+      'Swipe on your board, or use the arrow keys or WASD. The bot makes one move for each of yours, so take your time.',
+      'Each new tile has the same value for both of you and lands by the same random draw, among whichever squares each of you has empty. The bot can\'t see what is coming.',
+    ],
+    controls: 'Swipe or arrow keys',
+    length: '2–5 min',
+    opponent: 'Expectimax search',
+    group: 'model',
+    width: 'xl',
   },
   {
     slug: 'reaction',
