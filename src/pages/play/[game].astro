@@ -2,17 +2,20 @@
 import type { GetStaticPaths } from 'astro';
 import Play from '~/layouts/Play.astro';
 import { games, type Game } from '~/data/games';
+import Reversi from '~/components/games/Reversi.astro';
 import { site } from '~/site.config';
 import AirHockey from '~/components/games/AirHockey.astro';
 import DrawADigit from '~/components/games/DrawADigit.astro';
 import Checkers from '~/components/games/Checkers.astro';
 import FourInARow from '~/components/games/FourInARow.astro';
+import DotsAndBoxes from '~/components/games/DotsAndBoxes.astro';
 import IsItPoisonous from '~/components/games/IsItPoisonous.astro';
 import HiddenFleet from '~/components/games/HiddenFleet.astro';
 import LostSignal from '~/components/games/LostSignal.astro';
 import ReactionTest from '~/components/games/ReactionTest.astro';
 import RockPaperScissors from '~/components/games/RockPaperScissors.astro';
 import RouteTheRobots from '~/components/games/RouteTheRobots.astro';
+import SnakeDuel from '~/components/games/SnakeDuel.astro';
 import TetrisVsBot from '~/components/games/TetrisVsBot.astro';
 import Pong from '~/components/games/Pong.astro';
 import Wordlet from '~/components/games/Wordlet.astro';
@@ -24,12 +27,15 @@ const components = {
   'draw-a-digit': DrawADigit,
   checkers: Checkers,
   'four-in-a-row': FourInARow,
+  reversi: Reversi,
   'rock-paper-scissors': RockPaperScissors,
   'is-it-poisonous': IsItPoisonous,
+  'dots-and-boxes': DotsAndBoxes,
   'route-the-robots': RouteTheRobots,
   'hidden-fleet': HiddenFleet,
   wordlet: Wordlet,
   reaction: ReactionTest,
+  'snake-duel': SnakeDuel,
   'lost-signal': LostSignal,
   pong: Pong,
 };
