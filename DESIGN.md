@@ -168,6 +168,7 @@ Rules: no mono labels or ruled grids inside a game; mono only on genuine data vi
 - `N` starts a new game in the player. Real-time games go back to their start screen. In real-time games `Space`, `P` or `Esc` pauses and `Space`, `Enter` or `P` resumes. (Beat the bot drops with `Space`, so only `P` and `Esc` pause there.)
 - Arrow keys go straight to the board in the player; `Enter` plays the square. On touch you tap, drag or swipe, or use on-screen buttons.
 - From top to bottom: bar, score, board, one status line, then Pause or an option as a `.g-switch`. Extras go last, and only they may fall below the fold.
+- On a laptop (1100px and wider, landscape) the player puts the board in the middle at full height and the rest in rails beside it: bar and score on the left, status and options on the right. Nothing scrolls. Mark the parts with `.g-frame`, `.g-lead`, `.g-main` and `.g-tail`; `games.css` does the rest. `.g-frame-duo` puts a second board (`.g-aside`) in the right rail, and `.g-frame-solo` uses one rail for a wide board. Articles, tablets and phones keep the stacked order.
 - In an article a game takes keys only while focus is inside it.
 
 ## Page patterns

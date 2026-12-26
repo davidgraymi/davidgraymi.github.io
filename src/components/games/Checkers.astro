@@ -14,20 +14,22 @@ const cells = Array.from({ length: 64 }, (_, i) => {
 ---
 
 <section class="ck g-root not-prose my-12" data-ck aria-label="Checkers against a bot with a learned evaluation">
-  <div class="ck-fit mx-auto">
-    <GameBar />
+  <div class="ck-fit g-frame mx-auto">
+    <div class="g-lead">
+      <GameBar />
 
-    <!-- How it rates its chances, right above the board it's about. -->
-    <div class="mt-6 px-1">
-      <div class="flex items-baseline justify-between gap-3">
-        <p class="g-eyebrow">The bot's chance of winning</p>
-        <p class="g-num text-[0.875rem] font-semibold text-primary" data-ck-eval-text>—</p>
+      <!-- How it rates its chances, right above the board it's about. -->
+      <div class="mt-6 px-1">
+        <div class="flex items-baseline justify-between gap-3">
+          <p class="g-eyebrow">The bot's chance of winning</p>
+          <p class="g-num text-[0.875rem] font-semibold text-primary" data-ck-eval-text>—</p>
+        </div>
+        <div class="ck-eval mt-2" aria-hidden="true"><span data-ck-eval></span></div>
+        <p class="g-note mt-2 min-h-5">It expects <span class="g-num text-on-surface" data-ck-line></span></p>
       </div>
-      <div class="ck-eval mt-2" aria-hidden="true"><span data-ck-eval></span></div>
-      <p class="g-note mt-2 min-h-5">It expects <span class="g-num text-on-surface" data-ck-line></span></p>
     </div>
 
-    <div class="g-tray mt-3 p-2.5 sm:p-3">
+    <div class="g-main g-tray mt-3 p-2.5 sm:p-3">
       <div class="ck-board" role="group" aria-label="Board. Arrow keys move between squares, Enter picks a piece and then a square.">
         {
           cells.map((s) =>
@@ -45,12 +47,14 @@ const cells = Array.from({ length: 64 }, (_, i) => {
       </div>
     </div>
 
-    <p class="g-status mt-6 min-h-7 text-center" data-ck-status aria-live="polite">Loading the bot…</p>
-    <dl class="mt-3 flex justify-center gap-8 text-[0.875rem] text-on-surface-variant">
-      <div class="flex items-center gap-2"><dt>You</dt><dd class="g-num font-semibold text-on-surface" data-ck-left="1">12</dd></div>
-      <div class="flex items-center gap-2"><dt>Bot</dt><dd class="g-num font-semibold text-primary" data-ck-left="2">12</dd></div>
-    </dl>
-    <p class="g-spec mt-4"><span>68 learned weights</span><span>Alpha-beta search</span><span>On your device</span></p>
+    <div class="g-tail">
+      <p class="g-status mt-6 min-h-7 text-center" data-ck-status aria-live="polite">Loading the bot…</p>
+      <dl class="ck-left mt-3 flex justify-center gap-8 text-[0.875rem] text-on-surface-variant">
+        <div class="flex items-center gap-2"><dt>You</dt><dd class="g-num font-semibold text-on-surface" data-ck-left="1">12</dd></div>
+        <div class="flex items-center gap-2"><dt>Bot</dt><dd class="g-num font-semibold text-primary" data-ck-left="2">12</dd></div>
+      </dl>
+      <p class="g-spec mt-4"><span>68 learned weights</span><span>Alpha-beta search</span><span>On your device</span></p>
+    </div>
   </div>
 </section>
 
@@ -163,5 +167,11 @@ const cells = Array.from({ length: 64 }, (_, i) => {
   }
   .ck-dark[data-doomed] .ck-disc {
     opacity: 0.45;
+  }
+  /* The player on a laptop (see games.css). */
+  @media (min-width: 1100px) and (min-aspect-ratio: 5/4) {
+    :global(.play-game) .ck-left {
+      justify-content: flex-start;
+    }
   }
 </style>

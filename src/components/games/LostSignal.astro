@@ -7,14 +7,16 @@
 import GameBar from './GameBar.astro';
 ---
 
-<div class="g-root lost-signal" data-lost-signal>
-  <GameBar />
-  <dl class="g-stats mt-4 mb-3">
-    <div class="flex flex-col-reverse"><dt class="g-stat-label">Score</dt><dd class="g-stat-value" data-score>0</dd></div>
-    <div class="flex flex-col-reverse"><dt class="g-stat-label">Best</dt><dd class="g-stat-value text-primary" data-best>0</dd></div>
-  </dl>
+<div class="g-frame g-frame-solo g-root lost-signal" style="--g-ratio: 1.8" data-lost-signal>
+  <div class="g-lead">
+    <GameBar />
+    <dl class="g-stats mt-4 mb-3">
+      <div class="flex flex-col-reverse"><dt class="g-stat-label">Score</dt><dd class="g-stat-value" data-score>0</dd></div>
+      <div class="flex flex-col-reverse"><dt class="g-stat-label">Best</dt><dd class="g-stat-value text-primary" data-best>0</dd></div>
+    </dl>
+  </div>
 
-  <div class="g-well rounded-[1.5rem] shadow-[var(--g-lift)]">
+  <div class="g-main g-well rounded-[1.5rem] shadow-[var(--g-lift)]">
     <canvas
       class="block aspect-[9/5] w-full touch-none bg-surface-container-lowest"
       data-canvas
@@ -33,10 +35,13 @@ import GameBar from './GameBar.astro';
     </div>
   </div>
 
-  <div class="mt-4 flex min-h-11 items-center justify-between gap-3">
-    <p class="g-status min-w-0">Drag, or use <kbd class="g-kbd">←</kbd> <kbd class="g-kbd">→</kbd></p>
-    <button type="button" class="g-btn g-btn-tonal g-btn-sm shrink-0" data-pause disabled>Pause</button>
+  <div class="g-tail">
+    <div class="g-foot mt-4 flex min-h-11 items-center justify-between gap-3">
+      <p class="g-status min-w-0">Drag, or use <kbd class="g-kbd">←</kbd> <kbd class="g-kbd">→</kbd></p>
+      <button type="button" class="g-btn g-btn-tonal g-btn-sm shrink-0" data-pause disabled>Pause</button>
+    </div>
   </div>
+
   <p class="sr-only" aria-live="polite" data-live></p>
 </div>
 

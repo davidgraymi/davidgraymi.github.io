@@ -9,14 +9,16 @@ const stats = [
 ] as const;
 ---
 
-<div class="g-root" data-reaction>
-  <GameBar />
+<div class="g-frame g-root" style="--g-ratio: 1.2" data-reaction>
+  <div class="g-lead">
+    <GameBar />
+  </div>
   <div
     role="button"
     tabindex="0"
     data-panel
     data-state="idle"
-    class="rx-pad g-tray mt-4 grid min-h-80 cursor-pointer touch-manipulation select-none place-items-center p-8 text-center text-on-surface sm:min-h-96"
+    class="rx-pad g-main g-tray mt-4 grid cursor-pointer touch-manipulation select-none place-items-center p-8 text-center text-on-surface"
   >
     <div>
       <p data-heading class="g-num text-[clamp(2.25rem,7vw,3.75rem)] leading-none font-semibold tracking-[-0.035em]">Press to start</p>
@@ -25,7 +27,7 @@ const stats = [
       </p>
     </div>
   </div>
-  <dl class="g-stats mt-6">
+  <dl class="rx-stats g-tail g-stats mt-6">
     {
       stats.map(([key, label]) => (
         <div class="flex flex-col-reverse">
@@ -42,6 +44,7 @@ const stats = [
 
 <style>
   .rx-pad {
+    min-height: var(--g-room, clamp(20rem, 60vw, 24rem));
     transition:
       background 260ms var(--g-ease),
       color 260ms var(--g-ease),
@@ -73,6 +76,14 @@ const stats = [
   }
   .rx-pad[data-state='result'] [data-heading] {
     animation: g-appear 420ms var(--g-ease) both;
+  }
+  /* The player on a laptop (see games.css). */
+  @media (min-width: 1100px) and (min-aspect-ratio: 5/4) {
+    :global(.play-game) .rx-stats {
+      grid-auto-flow: row;
+      gap: 1.5rem;
+      text-align: left;
+    }
   }
 </style>
 

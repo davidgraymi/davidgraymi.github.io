@@ -17,30 +17,32 @@ const inEngineOrder = [...dirs].sort((a, b) => a.d - b.d);
 ---
 
 <section class="sd g-root not-prose my-12" data-sd aria-label="Snake duel against a reinforcement-learning agent">
-  <div class="sd-fit mx-auto">
-    <GameBar />
+  <div class="sd-fit g-frame mx-auto">
+    <div class="g-lead">
+      <GameBar />
 
-    <div class="mt-3 flex items-end justify-between gap-4">
-      <dl class="g-stats grow">
-        <div class="flex flex-col-reverse"><dt class="g-stat-label">You</dt><dd class="g-stat-value" data-sd-stat="you">0</dd></div>
-        <div class="flex flex-col-reverse"><dt class="g-stat-label">Rounds</dt><dd class="g-stat-value" data-sd-stat="rounds">0–0</dd></div>
-        <div class="flex flex-col-reverse"><dt class="g-stat-label">Agent</dt><dd class="g-stat-value text-primary" data-sd-stat="bot">0</dd></div>
-      </dl>
-      <!-- The agent's estimate of winning, for each way it could go next. -->
-      <div class="sd-bars" aria-hidden="true">
-        {
-          inEngineOrder.map(({ d, glyph }) => (
-            <div class="sd-slot" style={`order: ${dirs.findIndex((x) => x.d === d)}`}>
-              <span class="sd-pct" data-sd-pct />
-              <span class="sd-bar" data-sd-bar />
-              <span class="sd-glyph">{glyph}</span>
-            </div>
-          ))
-        }
+      <div class="sd-score mt-3 flex items-end justify-between gap-4">
+        <dl class="g-stats grow">
+          <div class="flex flex-col-reverse"><dt class="g-stat-label">You</dt><dd class="g-stat-value" data-sd-stat="you">0</dd></div>
+          <div class="flex flex-col-reverse"><dt class="g-stat-label">Rounds</dt><dd class="g-stat-value" data-sd-stat="rounds">0–0</dd></div>
+          <div class="flex flex-col-reverse"><dt class="g-stat-label">Agent</dt><dd class="g-stat-value text-primary" data-sd-stat="bot">0</dd></div>
+        </dl>
+        <!-- The agent's estimate of winning, for each way it could go next. -->
+        <div class="sd-bars" aria-hidden="true">
+          {
+            inEngineOrder.map(({ d, glyph }) => (
+              <div class="sd-slot" style={`order: ${dirs.findIndex((x) => x.d === d)}`}>
+                <span class="sd-pct" data-sd-pct />
+                <span class="sd-bar" data-sd-bar />
+                <span class="sd-glyph">{glyph}</span>
+              </div>
+            ))
+          }
+        </div>
       </div>
     </div>
 
-    <div class="g-tray relative mt-3 overflow-hidden p-2.5 sm:p-3">
+    <div class="g-main g-tray relative mt-3 overflow-hidden p-2.5 sm:p-3">
       <div class="g-well rounded-[1.1rem]">
         <canvas class="sd-canvas block aspect-square w-full" data-sd-canvas role="img" aria-label="The board. Your snake starts at the left, the agent's at the right."></canvas>
       </div>
@@ -51,12 +53,14 @@ const inEngineOrder = [...dirs].sort((a, b) => a.d - b.d);
       </div>
     </div>
 
-    <div class="mt-4 flex min-h-11 items-center justify-between gap-3">
-      <p class="g-status min-w-0" data-sd-status aria-live="polite"></p>
-      <button type="button" class="g-btn g-btn-tonal g-btn-sm shrink-0" data-sd-pause disabled>Pause</button>
-    </div>
+    <div class="g-tail">
+      <div class="g-foot mt-4 flex min-h-11 items-center justify-between gap-3">
+        <p class="g-status min-w-0" data-sd-status aria-live="polite"></p>
+        <button type="button" class="g-btn g-btn-tonal g-btn-sm shrink-0" data-sd-pause disabled>Pause</button>
+      </div>
 
-    <p class="g-spec mt-4"><span>193 weights</span><span>Learned by playing</span><span>Runs on your device</span></p>
+      <p class="g-spec mt-4"><span>193 weights</span><span>Learned by playing</span><span>Runs on your device</span></p>
+    </div>
   </div>
 </section>
 
@@ -116,5 +120,16 @@ const inEngineOrder = [...dirs].sort((a, b) => a.d - b.d);
   .sd-pct[data-top] {
     font-weight: 600;
     color: var(--md-sys-color-primary);
+  }
+  /* The player on a laptop (see games.css). */
+  @media (min-width: 1100px) and (min-aspect-ratio: 5/4) {
+    :global(.play-game) .sd-score {
+      flex-direction: column;
+      align-items: stretch;
+      gap: 1.5rem;
+    }
+    :global(.play-game) .sd-bars {
+      grid-template-columns: repeat(4, 1fr);
+    }
   }
 </style>
