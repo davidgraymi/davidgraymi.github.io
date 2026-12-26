@@ -30,7 +30,7 @@ export interface Game {
 export const groups = {
   model: {
     title: 'Play against the model',
-    lead: 'Each of these runs a real model or solver from one of my projects, in your browser, and shows its working.',
+    lead: 'Each of these runs a real model or solver in your browser and shows its working. Several come from my projects.',
   },
   quick: {
     title: 'Quick games',
@@ -115,6 +115,22 @@ export const games: Game[] = [
     group: 'model',
     story: { label: 'LaCam for Multi-Agent Path Finding', href: '/work/lacam-mapf' },
     width: 'xl',
+  },
+  {
+    slug: 'cornered',
+    title: 'Cornered',
+    blurb: 'Collect every dot before a team of pursuers shuts you in. They are slower than you, but they plan together.',
+    howTo: [
+      'Collect every dot in the maze to win. If a pursuer reaches you, everyone goes back to the start and you lose one of three lives. The dots you took stay taken.',
+      'Swipe on the maze, or use the arrow keys or WASD. You keep going the way you last turned. Space pauses.',
+      'One pursuer comes for you and the others head for the junctions you could leave through. The dashed lines are their planned routes, and the rings are where each one is going. The plan changes with every step.',
+    ],
+    controls: 'Swipe or arrow keys',
+    length: '1–3 min',
+    opponent: 'LaCAM planner',
+    group: 'model',
+    story: { label: 'LaCam for Multi-Agent Path Finding', href: '/work/lacam-mapf' },
+    width: 'md',
   },
   {
     slug: 'wordlet',
