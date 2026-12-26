@@ -55,6 +55,21 @@ export const games: Game[] = [
     width: 'md',
   },
   {
+    slug: 'rock-paper-scissors',
+    title: 'Rock paper scissors',
+    blurb: 'It starts out guessing. Then it learns your habits, one throw at a time, and stops guessing.',
+    howTo: [
+      'Pick rock, paper or scissors, or press R, P or S. The model locks in its move before you throw, so it can only win by predicting you.',
+      'After each round the bars show what it expected and how sure it was. The chart tracks its win rate against the one in three that luck would give it.',
+      'It learns in this browser and forgets everything when you press "Forget me" or leave the page. Playing at random is the only defense, and people are bad at random.',
+    ],
+    controls: 'Mouse, touch or keys R, P, S',
+    length: '2 min',
+    opponent: 'Online learner',
+    group: 'model',
+    width: 'md',
+  },
+  {
     slug: 'beat-the-bot',
     title: 'Beat the bot',
     blurb: 'Tetris against the value network from my reinforcement-learning project. Same pieces, two minutes, most lines wins.',
@@ -173,6 +188,21 @@ export const games: Game[] = [
     length: '1 min',
     opponent: 'Gravity',
     group: 'quick',
+    width: 'md',
+  },
+  {
+    slug: 'pong',
+    title: 'Pong',
+    blurb: 'First to seven against a 123-weight network. Pick how much training it has had, from none at all to all of it.',
+    howTo: [
+      'You are on the left. Steer with ↑ / ↓ (or W / S), move the mouse over the court, or drag a finger up and down it. First to seven wins.',
+      'Where the ball meets your paddle sets its angle, so aim with the edges. The network is quick to read the ball but its paddle has a speed limit, and a steep shot at the right moment beats it.',
+      'The four opponents are the same network at four points in one training run. Under the court you can watch its six inputs and the action it picks, 30 times a second.',
+    ],
+    controls: 'Mouse, touch or keyboard',
+    length: '2–4 min',
+    opponent: 'Policy network',
+    group: 'model',
     width: 'md',
   },
 ];
