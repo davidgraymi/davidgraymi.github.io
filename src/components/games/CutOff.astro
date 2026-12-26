@@ -1,0 +1,119 @@
+---
+/**
+ * "Cut off": two lines that never stop growing, and the first to run out of room
+ * loses the round. The tint shows who can reach each square first, which is what
+ * the bot plays for. Markup ships with the page; the code loads when the game
+ * nears the viewport, and the bot searches in a Web Worker.
+ */
+const levels = [
+  { id: 'easy', label: 'Easy' },
+  { id: 'medium', label: 'Medium' },
+  { id: 'hard', label: 'Hard' },
+];
+---
+
+<section class="co g-root not-prose my-12" data-co aria-label="Cut off against a territory search">
+  <div class="co-fit mx-auto">
+    <div class="flex items-center justify-between gap-3">
+      <div class="g-seg" role="group" aria-label="Difficulty">
+        {
+          levels.map((l) => (
+            <button type="button" class="g-seg-btn" data-co-level={l.id} aria-pressed={l.id === 'medium' ? 'true' : 'false'}>
+              {l.label}
+            </button>
+          ))
+        }
+      </div>
+      <button type="button" class="g-btn g-btn-plain" data-co-new>New game</button>
+    </div>
+
+    <div class="mt-5 px-1">
+      <dl class="flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+          <dt class="g-eyebrow">You</dt>
+          <dd class="co-pips"><span class="sr-only" data-co-score="you">0</span>{[0, 1, 2].map(() => <i data-co-pip="you" aria-hidden="true" />)}</dd>
+        </div>
+        <div class="flex flex-row-reverse items-center gap-2.5">
+          <dt class="g-eyebrow">Bot</dt>
+          <dd class="co-pips co-bot"><span class="sr-only" data-co-score="bot">0</span>{[0, 1, 2].map(() => <i data-co-pip="bot" aria-hidden="true" />)}</dd>
+        </div>
+      </dl>
+      <div class="co-share mt-3" aria-hidden="true"><span data-co-bar></span></div>
+    </div>
+
+    <div class="g-tray relative mt-4 overflow-hidden p-2.5 sm:p-3">
+      <div class="g-well rounded-[1.2rem]">
+        <canvas class="co-canvas block aspect-square w-full" data-co-canvas role="img" aria-label="The board. You start on the left."></canvas>
+      </div>
+      <div class="g-veil absolute inset-0 z-10 flex flex-col items-center justify-center gap-5 p-6 text-center" data-co-veil>
+        <p class="g-title" data-co-message>Loading the bot…</p>
+        <button type="button" class="g-btn" data-co-start disabled>Start match</button>
+        <noscript><p class="g-note">The game needs JavaScript.</p></noscript>
+      </div>
+    </div>
+
+    <div class="mt-4 flex min-h-11 items-center justify-between gap-3">
+      <p class="g-status min-w-0" data-co-status aria-live="polite">Swipe, or use the arrow keys.</p>
+      <button type="button" class="g-btn g-btn-tonal g-btn-sm shrink-0" data-co-pause disabled>Pause</button>
+    </div>
+    <label class="mx-auto mt-2 flex min-h-11 w-fit cursor-pointer items-center gap-2.5 text-[0.875rem] text-on-surface-variant">
+      <input type="checkbox" class="g-switch" data-co-overlay checked />
+      Show who gets to each square first
+    </label>
+    <p class="g-spec mt-2"><span>First to 3</span><span>Up to 35 ms a turn</span></p>
+  </div>
+</section>
+
+<script>
+  document.querySelectorAll<HTMLElement>('[data-co]').forEach((root) => {
+    const io = new IntersectionObserver(
+      (entries) => {
+        if (!entries.some((e) => e.isIntersecting)) return;
+        io.disconnect();
+        import('~/lib/games/cut-off/game').then(({ mount }) => mount(root));
+      },
+      { rootMargin: '300px 0px' },
+    );
+    io.observe(root);
+  });
+</script>
+
+<style>
+  .co-fit {
+    max-width: clamp(18rem, 100dvh - 26rem, 34rem);
+  }
+  .co-canvas {
+    touch-action: none;
+  }
+  .co-pips {
+    display: flex;
+    gap: 6px;
+  }
+  .co-pips i {
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    background: var(--g-fill-strong);
+    transition: background-color 320ms var(--g-ease);
+  }
+  .co-pips [data-on] {
+    background: var(--md-sys-color-on-surface);
+  }
+  .co-bot [data-on] {
+    background: var(--md-sys-color-primary);
+  }
+  .co-share {
+    height: 5px;
+    border-radius: 999px;
+    background: var(--md-sys-color-primary);
+    overflow: hidden;
+  }
+  .co-share span {
+    display: block;
+    width: 50%;
+    height: 100%;
+    background: var(--md-sys-color-on-surface);
+    box-shadow: 2px 0 0 var(--md-sys-color-surface);
+    transition: width 200ms var(--g-ease);
+  }
+</style>

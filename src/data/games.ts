@@ -296,6 +296,21 @@ export const games: Game[] = [
     width: 'md',
   },
   {
+    slug: 'cut-off',
+    title: 'Cut off',
+    blurb: 'Two lines that never stop growing. Wall the bot into the smaller half of the board before it does that to you.',
+    howTo: [
+      'Your line grows on its own and you steer it. Run into a wall, your own line or the bot\'s and you lose the round. If you both crash at once, nobody scores. First to three rounds wins.',
+      'Swipe on the board, or use the arrow keys or WASD. Space pauses.',
+      'The tint shows which squares each of you would reach first. The bot looks a few turns ahead for the move that leaves it the most. The bar above the board is the same count.',
+    ],
+    controls: 'Swipe or arrow keys',
+    length: '2–4 min',
+    opponent: 'Territory search',
+    group: 'model',
+    width: 'md',
+  },
+  {
     slug: 'pong',
     title: 'Pong',
     blurb: 'First to seven against a 123-weight network. Pick how much training it has had, from none at all to all of it.',
