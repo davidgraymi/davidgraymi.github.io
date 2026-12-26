@@ -1,0 +1,233 @@
+---
+/**
+ * "Dots and boxes" on a 4×4 board. Each line's button is a diamond between its
+ * two dots, so the board is all tap target and no gaps. Markup ships with the
+ * page; the code loads when the game nears the viewport, and the bot thinks in a
+ * Web Worker.
+ */
+import { BOXES, EDGES, N, edgeAt, horizontal } from '~/lib/games/dots-and-boxes/engine';
+
+const levels = [
+  { id: 'easy', label: 'Easy' },
+  { id: 'medium', label: 'Medium' },
+  { id: 'hard', label: 'Hard' },
+];
+const lines = Array.from({ length: EDGES }, (_, e) => {
+  const { x, y } = edgeAt(e);
+  return horizontal(e) ? { flat: true, x, y: y - 0.5 } : { flat: false, x: x - 0.5, y };
+});
+const dots = Array.from({ length: (N + 1) ** 2 }, (_, i) => ({ x: i % (N + 1), y: Math.floor(i / (N + 1)) }));
+const boxes = Array.from({ length: BOXES }, (_, i) => ({ x: i % N, y: Math.floor(i / N) }));
+const at = (p: { x: number; y: number }) => `--x:${p.x};--y:${p.y}`;
+---
+
+<section class="db g-root not-prose my-12" data-db aria-label="Dots and boxes against a chain-counting search">
+  <div class="db-fit mx-auto">
+    <div class="flex items-center justify-between gap-3">
+      <div class="g-seg" role="group" aria-label="Difficulty">
+        {
+          levels.map((l) => (
+            <button type="button" class="g-seg-btn" data-db-level={l.id} aria-pressed={l.id === 'medium' ? 'true' : 'false'}>
+              {l.label}
+            </button>
+          ))
+        }
+      </div>
+      <button type="button" class="g-btn g-btn-plain" data-db-new>New game</button>
+    </div>
+
+    <div class="mt-6 px-1">
+      <dl class="flex items-baseline justify-between">
+        <div class="flex items-baseline gap-2"><dt class="g-eyebrow">You</dt><dd class="g-stat-value" data-db-count="you">0</dd></div>
+        <div class="flex flex-row-reverse items-baseline gap-2"><dt class="g-eyebrow">Bot</dt><dd class="g-stat-value text-primary" data-db-count="bot">0</dd></div>
+      </dl>
+      <div class="db-share mt-2" aria-hidden="true"><span data-db-bar="you"></span><span data-db-bar="bot"></span></div>
+    </div>
+
+    <div class="g-tray mt-4 p-2.5 sm:p-3">
+      <div class="g-well db-well">
+        <div class="db-board" role="group" aria-label="Board. Arrow keys move between lines, Enter draws.">
+          {boxes.map((b) => <span class="db-box" data-db-box style={at(b)} aria-hidden="true" />)}
+          {
+            lines.map((l, e) => (
+              <button type="button" class:list={['db-line', l.flat && 'db-flat']} data-db-line={e} style={at(l)} tabindex="-1" aria-label={`Line ${e + 1}`}>
+                <span />
+              </button>
+            ))
+          }
+          {dots.map((d) => <i class="db-dot" style={at(d)} aria-hidden="true" />)}
+        </div>
+      </div>
+    </div>
+
+    <p class="g-status mt-6 min-h-13 text-center" data-db-status aria-live="polite">Loading the bot…</p>
+    <label class="mx-auto mt-1 flex min-h-11 w-fit cursor-pointer items-center gap-2.5 text-[0.875rem] text-on-surface-variant">
+      <input type="checkbox" class="g-switch" data-db-chains />
+      Show the chains it counts
+    </label>
+    <p class="g-spec mt-3"><span>Samples the opening</span><span>Solves the rest</span></p>
+  </div>
+</section>
+
+<script>
+  document.querySelectorAll<HTMLElement>('[data-db]').forEach((root) => {
+    const io = new IntersectionObserver(
+      (entries) => {
+        if (!entries.some((e) => e.isIntersecting)) return;
+        io.disconnect();
+        import('~/lib/games/dots-and-boxes/game').then(({ mount }) => mount(root));
+      },
+      { rootMargin: '300px 0px' },
+    );
+    io.observe(root);
+  });
+</script>
+
+<style>
+  .db-fit {
+    max-width: clamp(20rem, 100dvh - 26rem, 34rem);
+  }
+  .db-share {
+    display: flex;
+    justify-content: space-between;
+    height: 5px;
+    border-radius: 999px;
+    background: var(--g-fill-strong);
+    overflow: hidden;
+  }
+  .db-share span {
+    width: 0;
+    background: var(--md-sys-color-on-surface);
+    transition: width 420ms var(--g-ease);
+  }
+  .db-share span + span {
+    background: var(--md-sys-color-primary);
+  }
+  .db-well {
+    border-radius: 1.2rem;
+    padding: 9%;
+  }
+  .db-board {
+    --step: 25%;
+    position: relative;
+    aspect-ratio: 1;
+  }
+  .db-board > * {
+    position: absolute;
+    left: calc(var(--x) * var(--step));
+    top: calc(var(--y) * var(--step));
+  }
+  .db-box,
+  .db-line {
+    width: var(--step);
+    height: var(--step);
+    display: grid;
+    place-items: center;
+  }
+  .db-line {
+    clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
+    cursor: default;
+  }
+  .db-line:focus-visible {
+    outline: none;
+  }
+  .db-line span {
+    width: 7px;
+    height: 78%;
+    border-radius: 999px;
+    background: transparent;
+    transition: background-color 180ms var(--g-ease);
+  }
+  .db-flat span {
+    width: 78%;
+    height: 7px;
+  }
+  [data-mine] .db-line:not([data-by]) {
+    cursor: pointer;
+  }
+  .db-line:not([data-by]) span {
+    background: var(--g-fill);
+  }
+  @media (hover: hover) {
+    [data-mine] .db-line:not([data-by]):hover span {
+      background: color-mix(in srgb, var(--md-sys-color-on-surface) 38%, transparent);
+    }
+  }
+  .db-line[data-by='you'] span {
+    background: var(--md-sys-color-on-surface);
+  }
+  .db-line[data-by='bot'] span {
+    background: var(--md-sys-color-primary);
+  }
+  .db-line[data-last] span {
+    animation: db-draw 260ms var(--g-ease);
+  }
+  .db-line:focus-visible span,
+  .db-line[data-gift] span {
+    box-shadow:
+      0 0 0 3px var(--md-sys-color-surface-container-lowest),
+      0 0 0 5px var(--md-sys-color-primary);
+  }
+  .db-line[data-gift] span {
+    box-shadow:
+      0 0 0 3px var(--md-sys-color-surface-container-lowest),
+      0 0 0 5px var(--md-sys-color-error);
+  }
+  @keyframes db-draw {
+    from {
+      transform: scale(0.3);
+      opacity: 0.4;
+    }
+  }
+  .db-dot {
+    width: 11px;
+    height: 11px;
+    margin: -5.5px 0 0 -5.5px;
+    border-radius: 50%;
+    background: var(--md-sys-color-on-surface-variant);
+    pointer-events: none;
+  }
+  .db-box {
+    font-size: 0.9375rem;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    color: var(--md-sys-color-on-surface-variant);
+  }
+  .db-box::before {
+    content: '';
+    grid-area: 1 / 1;
+    position: absolute;
+    inset: 11%;
+    z-index: -1;
+    border-radius: 0.7rem;
+    transform: scale(0.6);
+    opacity: 0;
+    transition:
+      transform 320ms var(--g-ease),
+      opacity 200ms var(--g-ease);
+  }
+  .db-box {
+    isolation: isolate;
+  }
+  .db-box:is([data-owner], [data-chain])::before {
+    transform: none;
+    opacity: 1;
+  }
+  .db-box[data-chain]::before {
+    background: var(--g-fill);
+  }
+  .db-box[data-chain='long'] {
+    color: var(--md-sys-color-primary);
+  }
+  .db-box[data-chain='long']::before {
+    background: color-mix(in srgb, var(--md-sys-color-primary) 13%, transparent);
+  }
+  .db-box[data-owner]::before {
+    --fill: var(--md-sys-color-on-surface);
+    background: linear-gradient(180deg, color-mix(in srgb, var(--fill) 84%, white), var(--fill));
+    box-shadow: inset 0 -2px 4px rgb(0 0 0 / 0.2);
+  }
+  .db-box[data-owner='bot']::before {
+    --fill: var(--md-sys-color-primary);
+  }
+</style>
