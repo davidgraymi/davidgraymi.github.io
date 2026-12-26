@@ -30,7 +30,7 @@ export interface Game {
 export const groups = {
   model: {
     title: 'Play against the model',
-    lead: 'Each of these runs a real model or solver from one of my projects, in your browser, and shows its working.',
+    lead: 'Each of these runs a real model or solver in your browser and shows its working. Several come from my projects.',
   },
   quick: {
     title: 'Quick games',
@@ -144,6 +144,21 @@ export const games: Game[] = [
     length: '30 s',
     opponent: 'The clock',
     group: 'quick',
+    width: 'md',
+  },
+  {
+    slug: 'cut-off',
+    title: 'Cut off',
+    blurb: 'Two lines that never stop growing. Wall the bot into the smaller half of the board before it does that to you.',
+    howTo: [
+      'Your line grows on its own and you steer it. Run into a wall, your own line or the bot\'s and you lose the round. If you both crash at once, nobody scores. First to three rounds wins.',
+      'Swipe on the board, or use the arrow keys or WASD. Space pauses.',
+      'The tint shows which squares each of you would reach first. The bot looks a few turns ahead for the move that leaves it the most. The bar above the board is the same count.',
+    ],
+    controls: 'Swipe or arrow keys',
+    length: '2–4 min',
+    opponent: 'Territory search',
+    group: 'model',
     width: 'md',
   },
   {
