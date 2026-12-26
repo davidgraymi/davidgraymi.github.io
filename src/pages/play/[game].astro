@@ -3,6 +3,7 @@ import type { GetStaticPaths } from 'astro';
 import Play from '~/layouts/Play.astro';
 import { games, type Game } from '~/data/games';
 import { site } from '~/site.config';
+import AirHockey from '~/components/games/AirHockey.astro';
 import DrawADigit from '~/components/games/DrawADigit.astro';
 import FourInARow from '~/components/games/FourInARow.astro';
 import DotsAndBoxes from '~/components/games/DotsAndBoxes.astro';
@@ -18,6 +19,7 @@ import Wordlet from '~/components/games/Wordlet.astro';
 /** Slug -> component. Every entry in src/data/games.ts needs one, or the build fails. */
 const components = {
   'beat-the-bot': TetrisVsBot,
+  'air-hockey': AirHockey,
   'draw-a-digit': DrawADigit,
   'four-in-a-row': FourInARow,
   'rock-paper-scissors': RockPaperScissors,
