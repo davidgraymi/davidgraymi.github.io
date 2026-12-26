@@ -13,6 +13,12 @@ import rehypeProse from './src/lib/rehype-prose.mjs';
 export default defineConfig({
   site: 'https://davidmgray.com',
   trailingSlash: 'ignore',
+  // Demos that used to have a page on /play. They live in their write-ups now.
+  redirects: {
+    '/play/draw-a-digit': '/work/knn-digits',
+    '/play/is-it-poisonous': '/work/id3-mushrooms',
+    '/play/route-the-robots': '/work/lacam-mapf',
+  },
   integrations: [
     mdx(),
     sitemap({ filter: (page) => !page.includes('/design-system') }),

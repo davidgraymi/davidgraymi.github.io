@@ -4,7 +4,7 @@
  * widget scrolls into view.
  */
 import { gameBar, type Level } from '../bar';
-import { gameKeys, inPlayer } from '../keys';
+import { gameKeys } from '../keys';
 import { HEIGHT, MAX_ROBOTS, PRESETS, WIDTH, type Preset } from './presets';
 import { neighbours, planCosts, solve, type Problem, type SolveResult } from './solver';
 
@@ -146,12 +146,8 @@ export function mount(root: HTMLElement) {
     solution = null;
     presetId = p.id;
     renderBlurb();
-    // The player opens ready to play. In a write-up the board opens for editing.
-    if (inPlayer()) startPlay();
-    else {
-      setMode('edit');
-      say(`Loaded “${p.name}”. ${p.robots.length} robots.`);
-    }
+    setMode('edit');
+    say(`Loaded “${p.name}”. ${p.robots.length} robots.`);
   }
 
   /** The first puzzle at a level, or the one after the puzzle on the board. */

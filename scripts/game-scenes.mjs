@@ -114,25 +114,6 @@ function heading(w, prev, tip) {
   return { dir, cell: (Math.floor(prev[1]) + DY[dir]) * w + Math.floor(prev[0]) + DX[dir] };
 }
 
-// Pen strokes for each digit on a 0–1 square.
-const curve = (cx, cy, rx, ry, a0, a1) =>
-  Array.from({ length: 25 }, (_, i) => {
-    const a = ((a0 + ((a1 - a0) * i) / 24) * Math.PI) / 180;
-    return [cx + rx * Math.cos(a), cy + ry * Math.sin(a)];
-  });
-const STROKES = [
-  [curve(0.5, 0.5, 0.19, 0.29, -90, 270)],
-  [[[0.53, 0.2], [0.48, 0.8]]],
-  [[...curve(0.49, 0.36, 0.17, 0.15, 190, 380), [0.33, 0.77], [0.7, 0.77]]],
-  [[...curve(0.47, 0.35, 0.17, 0.14, 205, 440), ...curve(0.47, 0.64, 0.19, 0.16, -80, 150)]],
-  [[[0.36, 0.22], [0.32, 0.52], [0.68, 0.5]], [[0.66, 0.24], [0.61, 0.8]]],
-  [[[0.67, 0.22], [0.39, 0.23], [0.37, 0.46], ...curve(0.48, 0.61, 0.18, 0.17, -100, 140)]],
-  [[[0.6, 0.2], [0.42, 0.4], ...curve(0.5, 0.63, 0.16, 0.15, 190, 550)]],
-  [[[0.32, 0.24], [0.68, 0.24], [0.47, 0.8]]],
-  [[...curve(0.5, 0.35, 0.14, 0.14, 90, 450), ...curve(0.5, 0.65, 0.17, 0.16, -90, 270)]],
-  [[...curve(0.49, 0.37, 0.15, 0.15, 0, 360), [0.61, 0.8]]],
-];
-
 /** The slide that leaves the best board two moves on, big tiles in the bottom left corner. */
 function slide2048(board) {
   const lines = [
@@ -330,32 +311,6 @@ export const scenes = {
     );
   },
 
-  async 'draw-a-digit'(k) {
-    const pad = '[data-knn-pad]';
-    await k.until(async () => /\d/.test(await k.text('[data-knn-ask]')), 'a digit to draw');
-    const draw = async (digit) => {
-      const box = await k.page.locator(pad).boundingBox();
-      const go = (p) => [box.x + p[0] * box.width, box.y + p[1] * box.height];
-      for (const stroke of STROKES[digit]) {
-        await k.page.mouse.move(...go(stroke[0]));
-        await k.page.mouse.down();
-        for (const p of stroke.slice(1)) await k.page.mouse.move(...go(p), { steps: 4 });
-        await k.page.mouse.up();
-      }
-      await k.run(900);
-    };
-    const read = () => k.num('[data-knn-score="read"]');
-    for (let i = 0; i < 40; i++) {
-      const digit = await k.num('[data-knn-ask]');
-      const before = await read();
-      await draw(digit);
-      // Stop on one with some shape to it; a 1 or a 7 makes a dull picture.
-      if ((await read()) >= 3 && (await read()) > before && [2, 3, 5, 6, 8, 9].includes(digit)) return;
-      if ((await read()) === before) await k.click('[data-knn-clear]');
-    }
-    throw new Error('the classifier never read three digits');
-  },
-
   async checkers(k) {
     const yours = /^(Your move|You must)/;
     const count = (sel) => k.page.locator(sel).count();
@@ -367,24 +322,6 @@ export const scenes = {
     await k.status('[data-ck-status]', yours);
     // Pick a piece up, so its moves show.
     await k.click('[data-ck-square][data-movable]');
-  },
-
-  async 'is-it-poisonous'(k) {
-    await k.until(() => k.page.evaluate(() => !document.querySelector('[data-iip-choice]').disabled), 'a specimen');
-    for (let i = 0; i < 40; i++) {
-      // Smell first: it settles nearly all of them.
-      const odor = await k.page.evaluate(() =>
-        [...document.querySelectorAll('[data-attr]')].find((el) => el.querySelector('dt').textContent.trim() === 'odor').querySelector('dd').textContent.trim(),
-      );
-      await k.press(['none', 'almond', 'anise'].includes(odor) ? 'e' : 'p');
-      await k.run(400);
-      const right = /^Correct/.test(await k.text('[data-iip-result]'));
-      const steps = await k.page.locator('[data-iip-path] li').count();
-      if (i >= 5 && right && steps >= 4) return;
-      await k.press('n');
-      await k.run(100);
-    }
-    throw new Error('no specimen with a path worth showing');
   },
 
   async 'dots-and-boxes'(k) {
@@ -414,36 +351,6 @@ export const scenes = {
       await k.click('[data-db-line]', picks[(i * 7) % picks.length]);
     }
     throw new Error('never a close enough game');
-  },
-
-  async 'route-the-robots'(k) {
-    const at = () => k.page.evaluate(() => [...document.querySelectorAll('.rtr-robot')].map((el) => el.parentNode.getAttribute('transform').match(/[\d.]+/g).map(Number)));
-    await k.until(async () => !(await k.page.locator('[data-ui]').first().isHidden()), 'the puzzle');
-    // Look at the solver's plan, then play the first half of it by hand.
-    await k.click('[data-panel="play"] [data-action="solve"]');
-    const plan = [];
-    for (let t = 0; t <= 6; t++) {
-      await k.page.evaluate((v) => {
-        const s = document.querySelector('[data-scrub]');
-        s.value = String(v);
-        s.dispatchEvent(new Event('input', { bubbles: true }));
-      }, t);
-      plan.push(await at());
-    }
-    await k.click('[data-panel="watch"] [data-action="play"]');
-    const give = async (t) => {
-      for (let r = 0; r < plan[t].length; r++) {
-        const dir = [0, 1, 2, 3].find((d) => near(plan[t][r][0] + DX[d], plan[t + 1][r][0]) && near(plan[t][r][1] + DY[d], plan[t + 1][r][1]));
-        await k.click(`[data-panel="play"] [data-robot="${r}"]`);
-        await k.click(`[data-move="${dir === undefined ? 'wait' : ARROWS[dir]}"]`);
-      }
-    };
-    for (let t = 0; t < 5; t++) {
-      await give(t);
-      await k.click('[data-action="step"]');
-      await k.run(1000);
-    }
-    await give(5); // and the next moves lined up
   },
 
   async 'hidden-fleet'(k) {
