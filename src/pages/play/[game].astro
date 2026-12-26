@@ -1,6 +1,7 @@
 ---
 import type { GetStaticPaths } from 'astro';
 import Play from '~/layouts/Play.astro';
+import MinesweeperRace from '~/components/games/MinesweeperRace.astro';
 import { games, type Game } from '~/data/games';
 import { site } from '~/site.config';
 import DrawADigit from '~/components/games/DrawADigit.astro';
@@ -22,6 +23,7 @@ const components = {
   wordlet: Wordlet,
   reaction: ReactionTest,
   'lost-signal': LostSignal,
+  'minesweeper-race': MinesweeperRace,
 };
 
 export const getStaticPaths = (() => {

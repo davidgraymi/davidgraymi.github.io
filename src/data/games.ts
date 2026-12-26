@@ -30,7 +30,7 @@ export interface Game {
 export const groups = {
   model: {
     title: 'Play against the model',
-    lead: 'Each of these runs a real model or solver from one of my projects, in your browser, and shows its working.',
+    lead: 'Each of these runs a real model or solver in your browser and shows its working. Several come from my projects.',
   },
   quick: {
     title: 'Quick games',
@@ -100,6 +100,21 @@ export const games: Game[] = [
     group: 'model',
     story: { label: 'ID3 mushroom classification', href: '/work/id3-mushrooms' },
     width: 'xl',
+  },
+  {
+    slug: 'minesweeper-race',
+    title: 'Minesweeper race',
+    blurb: 'You and a solver clear the same board from the same opening. It never guesses, and on these boards you never have to either.',
+    howTo: [
+      'A number says how many mines touch that square. Open every square that isn\'t a mine before the bot does. Open a mine and you lose. The clock starts with your first move.',
+      'Click or tap to open. To flag a mine, right-click, press and hold, or turn on Place flags. On a keyboard, arrow keys move, Enter opens and F flags. Opening a number that has all its flags opens the squares around it.',
+      'Hint asks the solver to explain the next step on your board. Green squares are safe and amber ones are mines. The bot keeps going while you read.',
+    ],
+    controls: 'Mouse, touch or keyboard',
+    length: '1–3 min',
+    opponent: 'Constraint solver',
+    group: 'model',
+    width: 'md',
   },
   {
     slug: 'route-the-robots',
