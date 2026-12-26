@@ -30,7 +30,7 @@ export interface Game {
 export const groups = {
   model: {
     title: 'Play against the model',
-    lead: 'Each of these runs a real model or solver from one of my projects, in your browser, and shows its working.',
+    lead: 'Each of these runs a real model or solver in your browser and shows its working. Several come from my projects.',
   },
   quick: {
     title: 'Quick games',
@@ -114,6 +114,21 @@ export const games: Game[] = [
     opponent: 'Search algorithm',
     group: 'model',
     story: { label: 'LaCam for Multi-Agent Path Finding', href: '/work/lacam-mapf' },
+    width: 'xl',
+  },
+  {
+    slug: 'hidden-fleet',
+    title: 'Hidden fleet',
+    blurb: 'Find four hidden ships before the bot finds yours. It counts every way your fleet could be lying, millions of them, before each shot.',
+    howTo: [
+      'Place your four ships, or shuffle until you like them. Then take turns firing at one square. Hit every square of a ship to sink it. Sink all four to win.',
+      'While placing, drag a ship to move it and tap it to turn it. On a keyboard, arrow keys move the ship or the target and Enter turns or fires.',
+      'The tint on your board is the chance of a ship in each square, from every layout that fits the bot\'s shots. On Hard it always fires at the brightest square. Ships may touch.',
+    ],
+    controls: 'Mouse, touch or keyboard',
+    length: '3–5 min',
+    opponent: 'Layout counting',
+    group: 'model',
     width: 'xl',
   },
   {
