@@ -186,18 +186,23 @@ export function mount(root: HTMLElement) {
       if (Math.hypot(e.clientX - at[0], e.clientY - at[1]) > 10) clearTimeout(hold);
     });
     for (const t of ['pointerup', 'pointercancel', 'pointerleave']) el.addEventListener(t, () => clearTimeout(hold));
-    el.addEventListener('click', () => {
+    el.addEventListener('click', (e) => {
       cursor = c;
       if (held) held = false;
+      else if (e.ctrlKey || e.metaKey) flag(c);
       else if (flagMode.checked && seen[c] === HIDDEN) flag(c);
       else dig(c);
     });
     el.addEventListener('contextmenu', (e) => {
       e.preventDefault();
       // A long press also fires this on some phones, after the timer above has run.
-      if ((e as PointerEvent).pointerType !== 'touch') flag(c);
+      if ((e as PointerEvent).pointerType === 'touch') return;
+      // On a Mac, Ctrl+click lands here, and some browsers send a click after it.
+      if (e.ctrlKey) held = true;
+      flag(c);
     });
     el.addEventListener('keydown', (e) => {
+      held = false;
       if (e.key.toLowerCase() === 'f' && !e.metaKey && !e.ctrlKey) {
         e.preventDefault();
         return flag(c);
