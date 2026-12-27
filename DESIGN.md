@@ -166,6 +166,7 @@ Rules: no mono labels or ruled grids inside a game; mono only on genuine data vi
 
 - Every game starts on Medium, and changing the level always starts a new game. In solo games the level can be the size of the board (Minesweeper, 2048). 2048 has no end, so it keeps one unfinished game per size instead of dropping yours. The daily Wordlet locks its level after the first guess and has no New game.
 - The player's keys are the same in every game, and the How to play sheet lists them: `F` full screen, `?` how to play (again to close), `N` new game, `P` pause. Don't reuse them inside a game. One exception: in Wordlet letters are guesses, so full screen is `Shift+F` (`typing: true` in `data/games.ts`).
+- A game two people can share has a **Two players** switch under the board (`twoPlayers: true` in `data/games.ts`). It starts a new game and locks the level, and the second player gets the bot's color.
 - Opening How to play pauses a real-time game. Register its pause with `whenAway()` from `lib/games/keys.ts`.
 - After a new game, real-time games go back to their start screen. In real-time games `Space`, `P` or `Esc` pauses and `Space`, `Enter` or `P` resumes. (Beat the bot drops with `Space`, so only `P` and `Esc` pause there.)
 - Arrow keys go straight to the board in the player; `Enter` plays the square. On touch you tap, drag or swipe, or use on-screen buttons.

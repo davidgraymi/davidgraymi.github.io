@@ -226,6 +226,47 @@ export const scenes = {
     }
   },
 
+  async 'mine-hunt'(k) {
+    // Follow the odds against the bot until the board has filled in.
+    await k.click('[data-mh-odds]');
+    await k.until(
+      async () => {
+        const done = await k.page.evaluate(() => {
+          const cells = [...document.querySelectorAll('[data-mh-cell]')];
+          if (cells.filter((el) => el.dataset.state === 'found').length >= 17) return true;
+          const mine = cells.filter((el) => el.getAttribute('aria-disabled') === 'false');
+          mine.sort((a, b) => Number(b.textContent) - Number(a.textContent))[0]?.click();
+          return false;
+        });
+        return done;
+      },
+      'mines',
+      { step: 800, real: 0 },
+    );
+    await k.click('[data-mh-odds]');
+  },
+
+  async saboteur(k) {
+    const read = () =>
+      k.page.evaluate(() => {
+        const b = Array(16).fill(0);
+        document.querySelectorAll('[data-sb-tiles] .tz-tile').forEach((el) => (b[el.style.getPropertyValue('--y') * 4 + +el.style.getPropertyValue('--x')] = Number(el.textContent)));
+        return b;
+      });
+    // Slide until stuck, then place a few tiles against the bot.
+    while (await k.page.locator('[data-sb-next]').isHidden()) {
+      await k.press(slide2048(await read()));
+      await k.run(400);
+    }
+    await k.click('[data-sb-next]');
+    for (let i = 0; i < 26; i++) {
+      await k.run(700);
+      const open = await k.page.evaluate(() => [...document.querySelectorAll('[data-sb-cell]')].flatMap((el, c) => (el.disabled ? [] : [c])));
+      if (open.length) await k.click('[data-sb-cell]', open[(i * 5) % open.length]);
+    }
+    await k.run(700, 200);
+  },
+
   async 'beat-the-bot'(k) {
     const canvas = '[data-tvb-canvas="human"]';
     await k.click('[data-tvb-start]');

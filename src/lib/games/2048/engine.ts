@@ -93,7 +93,7 @@ const WEIGHT = Float64Array.from({ length: 40 }, (_, v) => v ** 3.5);
 const LOST = -2_000_000;
 
 /** What a board is worth: room to move, neighbors that match, and rows that run in order. */
-function value(b: Board): number {
+export function value(b: Board): number {
   let sum = 0;
   const all = linesOf(Math.sqrt(b.length));
   for (const d of [0, 3]) for (const line of all[d]) {
@@ -118,7 +118,7 @@ function value(b: Board): number {
 }
 
 /** `slide` without the bookkeeping: writes to `out` and says whether anything moved. */
-function push(b: Board, out: Board, dir: number): boolean {
+export function push(b: Board, out: Board, dir: number): boolean {
   let moved = false;
   out.fill(0);
   for (const line of linesOf(Math.sqrt(b.length))[dir]) {

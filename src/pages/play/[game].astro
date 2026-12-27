@@ -2,6 +2,8 @@
 import type { GetStaticPaths } from 'astro';
 import CutOff from '~/components/games/CutOff.astro';
 import Play from '~/layouts/Play.astro';
+import MineHunt from '~/components/games/MineHunt.astro';
+import Saboteur from '~/components/games/Saboteur.astro';
 import Minesweeper from '~/components/games/Minesweeper.astro';
 import { games, type Game } from '~/data/games';
 import Reversi from '~/components/games/Reversi.astro';
@@ -29,6 +31,8 @@ const components = {
   'four-in-a-row': FourInARow,
   reversi: Reversi,
   'rock-paper-scissors': RockPaperScissors,
+  'mine-hunt': MineHunt,
+  saboteur: Saboteur,
   minesweeper: Minesweeper,
   'dots-and-boxes': DotsAndBoxes,
   'hidden-fleet': HiddenFleet,
@@ -58,7 +62,7 @@ const jsonLd = {
   url: new URL(`/play/${game.slug}`, site.url).href,
   author: { '@type': 'Person', name: site.name, url: site.url },
   gamePlatform: 'Web browser',
-  playMode: 'SinglePlayer',
+  playMode: game.twoPlayers ? ['SinglePlayer', 'MultiPlayer'] : 'SinglePlayer',
   isAccessibleForFree: true,
 };
 ---

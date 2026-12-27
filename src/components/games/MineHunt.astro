@@ -1,0 +1,184 @@
+---
+/**
+ * "Mine hunt": Minesweeper turned around. Two sides take turns on one board and
+ * want the mines. Play the bot, or a second person on the same screen. Markup
+ * ships with the page; the code loads when the game nears the viewport.
+ */
+import GameBar from './GameBar.astro';
+import { G } from '~/lib/games/mine-hunt/engine';
+import { name } from '~/lib/games/minesweeper/engine';
+
+const cells = Array.from({ length: G.cells }, (_, i) => i);
+---
+
+<section class="mh g-root not-prose my-12" data-mh aria-label="Mine hunt">
+  <div class="mh-fit g-frame mx-auto">
+    <div class="g-lead">
+      <GameBar />
+
+      <div class="mt-3 px-1">
+        <dl class="flex items-baseline justify-between">
+          <div class="flex items-baseline gap-2"><dt class="g-eyebrow mh-name" data-mh-name="you">You</dt><dd class="g-stat-value" data-mh-count="you">0</dd></div>
+          <div class="flex flex-row-reverse items-baseline gap-2"><dt class="g-eyebrow mh-name" data-mh-name="bot">Bot</dt><dd class="g-stat-value text-primary" data-mh-count="bot">0</dd></div>
+        </dl>
+        <div class="mh-share mt-1" aria-hidden="true"><span data-mh-bar="you"></span><span data-mh-bar="bot"></span></div>
+        <p class="g-note mt-2 text-center"><span class="g-num" data-mh-left>{G.mines}</span> mines left</p>
+      </div>
+    </div>
+
+    <div class="g-main g-tray mt-2 p-2.5 sm:p-3">
+      <div class="mh-board" style={`--w:${G.w}`} role="group" aria-label="Board. Arrow keys move, Enter picks.">
+        {cells.map((c) => <button type="button" class="mh-cell" data-mh-cell data-state="hidden" tabindex="-1" aria-label={name(G, c)} />)}
+      </div>
+    </div>
+
+    <div class="g-tail">
+      <p class="g-status mt-3 min-h-13 text-center" data-mh-status aria-live="polite">Loading the board…</p>
+      <div class="mh-options">
+        <label><input type="checkbox" class="g-switch" data-mh-duo />Two players</label>
+        <label><input type="checkbox" class="g-switch" data-mh-odds />Show the odds</label>
+      </div>
+    </div>
+  </div>
+</section>
+
+<script>
+  document.querySelectorAll<HTMLElement>('[data-mh]').forEach((root) => {
+    const io = new IntersectionObserver(
+      (entries) => {
+        if (!entries.some((e) => e.isIntersecting)) return;
+        io.disconnect();
+        import('~/lib/games/mine-hunt/game').then(({ mount }) => mount(root));
+      },
+      { rootMargin: '300px 0px' },
+    );
+    io.observe(root);
+  });
+</script>
+
+<style>
+  .mh-fit {
+    max-width: clamp(20rem, 100dvh - 24rem, 36rem);
+  }
+  .mh-share {
+    display: flex;
+    justify-content: space-between;
+    height: 5px;
+    border-radius: 999px;
+    background: var(--g-fill-strong);
+    overflow: hidden;
+  }
+  .mh-share span {
+    width: 0;
+    background: var(--md-sys-color-on-surface);
+    transition: width 420ms var(--g-ease);
+  }
+  .mh-share [data-mh-bar='bot'] {
+    background: var(--md-sys-color-primary);
+  }
+  /* Whose turn it is. */
+  [data-turn='you'] .mh-name[data-mh-name='you'],
+  [data-turn='bot'] .mh-name[data-mh-name='bot'] {
+    font-weight: 600;
+    color: var(--md-sys-color-on-surface);
+    text-decoration: underline;
+    text-decoration-thickness: 2px;
+    text-underline-offset: 0.3em;
+  }
+  .mh-options {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    column-gap: 1.5rem;
+  }
+  .mh-options label {
+    display: flex;
+    align-items: center;
+    gap: 0.625rem;
+    min-height: 44px;
+    font-size: 0.875rem;
+    color: var(--md-sys-color-on-surface-variant);
+    cursor: pointer;
+  }
+  .mh-board {
+    display: grid;
+    grid-template-columns: repeat(var(--w), minmax(0, 1fr));
+    gap: 2px;
+    container-type: inline-size;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  .mh-cell {
+    display: grid;
+    place-items: center;
+    aspect-ratio: 1;
+    border-radius: 24%;
+    font-size: 4cqw;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    color: var(--md-sys-color-on-surface);
+    background: linear-gradient(180deg, color-mix(in srgb, var(--md-sys-color-on-surface) 19%, var(--md-sys-color-surface-container-lowest)), color-mix(in srgb, var(--md-sys-color-on-surface) 25%, var(--md-sys-color-surface-container-lowest)));
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 0.18),
+      0 1px 2px rgb(0 0 0 / 0.26);
+    touch-action: manipulation;
+  }
+  .mh-cell[aria-disabled='false'] {
+    cursor: pointer;
+  }
+  @media (hover: hover) {
+    .mh-cell[aria-disabled='false']:hover {
+      filter: brightness(1.25);
+    }
+  }
+  .mh-cell[data-state='open'] {
+    background: var(--md-sys-color-surface);
+    box-shadow: inset 0 1px 3px rgb(0 0 0 / 0.12);
+  }
+  .mh-cell[data-n='1'] {
+    color: var(--md-sys-color-on-surface-variant);
+  }
+  /* The solver's odds: likelier squares are stronger. */
+  .mh-cell[data-odds] {
+    background: color-mix(in srgb, var(--md-sys-color-tertiary, var(--md-sys-color-secondary)) calc(var(--odds) * 0.6), var(--md-sys-color-surface-container-highest));
+    font-size: 2.9cqw;
+    font-weight: 500;
+  }
+  .mh-cell[data-state='found'] {
+    background: var(--md-sys-color-on-surface);
+    animation: mh-found 260ms var(--g-ease);
+  }
+  .mh-cell[data-by='bot'] {
+    background: var(--md-sys-color-primary);
+  }
+  .mh-cell:is([data-state='found'], [data-state='missed'])::before {
+    content: '';
+    width: 44%;
+    aspect-ratio: 1;
+    border-radius: 50%;
+    background: var(--md-sys-color-surface);
+  }
+  .mh-cell[data-by='bot']::before {
+    background: var(--md-sys-color-on-primary);
+  }
+  .mh-cell[data-state='missed']::before {
+    background: var(--md-sys-color-on-surface);
+  }
+  .mh-cell[data-last] {
+    outline: 2px solid var(--md-sys-color-on-surface);
+    outline-offset: 1px;
+    z-index: 1;
+  }
+  @keyframes mh-found {
+    from {
+      scale: 0.6;
+    }
+  }
+  /* The player on a laptop (see games.css): options stack in the rail. */
+  @media (min-width: 1100px) and (min-aspect-ratio: 5/4) {
+    :global(.play-game) .mh-options {
+      flex-direction: column;
+      margin-top: 0.75rem;
+    }
+  }
+</style>
