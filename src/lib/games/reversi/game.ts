@@ -3,7 +3,7 @@
 // is what the small numbers are.
 import { gameBar, type Level } from '../bar';
 import { arrowsEnter } from '../keys';
-import { count, flips, moves, other, play as put, start, type Board, type Move, type Player, type Result } from './engine';
+import { count, flips, moves, other, play as put, start, type Board, type Move, type Options, type Player, type Result } from './engine';
 
 const WEIGHTS_URL = `${import.meta.env.BASE_URL.replace(/\/$/, '')}/games/reversi/weights.i8.bin`;
 const LEVELS: Record<Level, { depth: number; endgame: number; ms: number }> = {
@@ -11,6 +11,9 @@ const LEVELS: Record<Level, { depth: number; endgame: number; ms: number }> = {
   medium: { depth: 4, endgame: 8, ms: 700 },
   hard: { depth: 10, endgame: 14, ms: 1500 },
 };
+/** Up to this many discs it plays any move within half a disc of its best, so its games differ without costing it any. */
+const OPENING = 20;
+const LOOSE = 0.5;
 const HINTS = { depth: 4, endgame: 8, ms: 400 };
 const MIN_THINK_MS = 600;
 const PASS_MS = 1800;
@@ -53,7 +56,7 @@ export function mount(root: HTMLElement) {
     else if (m.id === request) onResult?.(m.result);
   };
   worker.postMessage({ type: 'load', url: WEIGHTS_URL });
-  function ask(player: Player, opts: { depth: number; endgame: number; ms: number }, then: (r: Result) => void) {
+  function ask(player: Player, opts: Omit<Options, 'rand'>, then: (r: Result) => void) {
     onResult = then;
     worker.postMessage({ type: 'search', id: ++request, board, player, ...opts });
   }
@@ -148,7 +151,8 @@ export function mount(root: HTMLElement) {
   function think() {
     const t0 = performance.now();
     say('Thinking');
-    ask(other(YOU), LEVELS[level], (r) => {
+    const [you, bot] = count(board);
+    ask(other(YOU), { ...LEVELS[level], loose: you + bot <= OPENING ? LOOSE : 0 }, (r) => {
       timer = window.setTimeout(() => place(legal.find((m) => m.cell === r.best)!), Math.max(0, MIN_THINK_MS - (performance.now() - t0)));
     });
   }

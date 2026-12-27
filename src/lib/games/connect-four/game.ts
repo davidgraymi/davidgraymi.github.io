@@ -7,13 +7,14 @@
 import { gameBar, startLevel, type Level } from '../bar';
 import { arrowsEnter, pageKeys } from '../keys';
 import { Board } from './board';
-import { chosenColumn, COLS, K_MAX, sampledColumn, ROWS, type StepOutput } from './model';
+import { chosenColumn, COLS, contendingColumn, K_MAX, sampledColumn, ROWS, type StepOutput } from './model';
 
 const WEIGHTS_URL = `${import.meta.env.BASE_URL.replace(/\/$/, '')}/games/connect-four/weights.f16.bin`;
 const BAR_MAX_REM = 3.1;
 /**
  * How many steps it may think for. On Hard it stops when it is ready. On Easy it
- * gets one, and plays a column at the odds it gives rather than its favorite.
+ * gets one, and may play any column, at the odds it gives; the other levels choose
+ * only between the columns it likes about as much as its favorite.
  */
 const STEPS: Record<Level, number> = { easy: 1, medium: 3, hard: K_MAX };
 
@@ -169,7 +170,7 @@ export function mount(root: HTMLElement) {
     if (!thinking || !last) return;
     thinking = false;
     const s = last;
-    const c = level === 'easy' ? sampledColumn(s) : chosenColumn(s);
+    const c = level === 'easy' ? sampledColumn(s) : contendingColumn(s);
     const r = board.play(c);
     heats.forEach((h) => (h.style.opacity = '0'));
     renderBoard();

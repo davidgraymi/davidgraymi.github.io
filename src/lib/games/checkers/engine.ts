@@ -146,12 +146,22 @@ export interface Result {
   nodes: number;
 }
 
+export interface Options {
+  depth: number;
+  ms: number;
+  seen?: string[];
+  /** Play any move this close to the best, at random, so no two games go the same way. */
+  loose?: number;
+  rand?: () => number;
+}
+
 /** Iterative deepening alpha-beta. Captures never end the search mid-exchange. */
-export function search(w: ArrayLike<number>, b: Board, p: Player, { depth, ms, seen = [] as string[] }: { depth: number; ms: number; seen?: string[] }): Result {
+export function search(w: ArrayLike<number>, b: Board, p: Player, { depth, ms, seen = [], loose = 0, rand = Math.random }: Options): Result {
   const deadline = performance.now() + ms;
   const table = new Map<string, { d: number; v: number; flag: number; best: number }>();
   const repeats = new Set(seen);
   let nodes = 0;
+  let root: { v: number; line: Move[] }[] = [];
 
   function solve(b: Board, p: Player, left: number, ply: number, alpha: number, beta: number): { v: number; line: Move[] } {
     if ((++nodes & 511) === 0 && performance.now() > deadline) throw new Timeout();
@@ -171,8 +181,11 @@ export function search(w: ArrayLike<number>, b: Board, p: Player, { depth, ms, s
     let bi = order[0];
     let line: Move[] = [];
     let a = alpha;
+    if (!ply) root = [];
     for (const i of order) {
-      const r = solve(apply(b, legal[i]), other(p), left - 1, ply + 1, -beta, -a);
+      // At the root the window stays open by `loose`, so near-best moves get true scores too.
+      const r = solve(apply(b, legal[i]), other(p), left - 1, ply + 1, -beta, ply ? -a : loose - a);
+      if (!ply) root.push({ v: -r.v, line: [legal[i], ...r.line] });
       if (-r.v > best) {
         best = -r.v;
         bi = i;
@@ -189,7 +202,10 @@ export function search(w: ArrayLike<number>, b: Board, p: Player, { depth, ms, s
   let result: Result = { best: first, value: 0, line: [first], depth: 0, nodes: 0 };
   for (let d = 1; d <= depth; d++) {
     try {
-      const r = solve(b, p, d, 0, -Infinity, Infinity);
+      const top = solve(b, p, d, 0, -Infinity, Infinity);
+      // A forced result is never traded for a near miss.
+      const near = Math.abs(top.v) > 1.5 ? [top] : root.filter((r) => r.v > top.v - loose);
+      const r = near.length ? near[Math.floor(rand() * near.length)] : top;
       result = { best: r.line[0], value: Math.max(-1, Math.min(1, r.v)), line: r.line, depth: d, nodes };
       if (Math.abs(r.v) > 1.5) break; // found a forced result
     } catch (e) {

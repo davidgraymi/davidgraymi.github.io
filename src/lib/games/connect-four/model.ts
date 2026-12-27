@@ -244,7 +244,7 @@ function softmax(v: number[]): number[] {
   return e.map((x) => x / s);
 }
 
-/** The model's move: argmax of the policy at the step it stopped on. */
+/** The model's favorite: argmax of the policy at the step it stopped on. */
 export const chosenColumn = (s: StepOutput) => s.policy.indexOf(Math.max(...s.policy));
 
 /** A column drawn at the odds the policy gives, so an unlikely move does turn up. Full columns have no odds. */
@@ -253,3 +253,12 @@ export function sampledColumn(s: StepOutput, rand: () => number = Math.random): 
   const c = s.policy.findIndex((p) => p > 0 && (left -= p) < 0);
   return c < 0 ? chosenColumn(s) : c;
 }
+
+/** Drawn at its odds from the columns it likes at least half as much as its favorite, so games differ but long shots stay out. */
+export function contendingColumn(s: StepOutput, rand: () => number = Math.random): number {
+  const top = s.policy[chosenColumn(s)];
+  const near = s.policy.map((p) => (p >= top * CONTENDER ? p : 0));
+  const sum = near.reduce((a, b) => a + b, 0);
+  return sampledColumn({ ...s, policy: near.map((p) => p / sum) }, rand);
+}
+const CONTENDER = 0.5;

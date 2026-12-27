@@ -3,7 +3,7 @@ import { PARAMS, search, type Board, type Player } from './engine';
 
 type In =
   | { type: 'load'; url: string }
-  | { type: 'search'; id: number; board: Board; player: Player; depth: number; endgame: number; ms: number };
+  | { type: 'search'; id: number; board: Board; player: Player; depth: number; endgame: number; ms: number; loose?: number };
 
 let weights: Float32Array | null = null;
 const post = (m: unknown) => (self as unknown as Worker).postMessage(m);

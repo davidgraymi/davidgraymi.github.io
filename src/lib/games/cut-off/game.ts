@@ -120,8 +120,8 @@ export function mount(root: HTMLElement) {
   }
 
   function setRound() {
-    // Mirrored starts, on a different row each round.
-    state = start(5 + ((round * 7 + 7) % (N - 10)));
+    // Mirrored starts, on a random row each round.
+    state = start(5 + Math.floor(Math.random() * (N - 10)));
     trails = [[state.head[0]], [state.head[1]]];
     crashed = [false, false];
     turns = [];

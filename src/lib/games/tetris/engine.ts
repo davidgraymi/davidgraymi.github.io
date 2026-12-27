@@ -4,8 +4,8 @@
  * and rotation tables, pieces spawning at the top, and the same score per
  * placed piece — 1 + 10 x (lines cleared)^2.
  *
- * Two additions for a human opponent: a seeded 7-bag so both boards see the
- * identical piece sequence, and simple wall kicks so rotating next to a wall
+ * Two additions for a human opponent: seeded random pieces, so both boards see
+ * the identical sequence, and simple wall kicks so rotating next to a wall
  * feels fair. Nothing here touches the DOM.
  */
 
@@ -198,7 +198,10 @@ export function rng(seed: number): () => number {
   };
 }
 
-/** A seeded 7-bag. Two bags built from the same seed deal the same pieces. */
+/**
+ * Every piece is drawn on its own, so what has been dealt says nothing about what
+ * comes next. Two queues built from the same seed deal the same pieces.
+ */
 export class PieceQueue {
   private rand: () => number;
   private queue: number[] = [];
@@ -207,22 +210,13 @@ export class PieceQueue {
     this.rand = rng(seed);
   }
 
-  private refill() {
-    const bag = [0, 1, 2, 3, 4, 5, 6];
-    for (let i = bag.length - 1; i > 0; i--) {
-      const j = Math.floor(this.rand() * (i + 1));
-      [bag[i], bag[j]] = [bag[j], bag[i]];
-    }
-    this.queue.push(...bag);
-  }
-
   peek(n: number): number[] {
-    while (this.queue.length < n) this.refill();
+    while (this.queue.length < n) this.queue.push(Math.floor(this.rand() * SHAPES.length));
     return this.queue.slice(0, n);
   }
 
   next(): number {
-    if (!this.queue.length) this.refill();
+    this.peek(1);
     return this.queue.shift()!;
   }
 }

@@ -169,8 +169,17 @@ export interface Result {
   nodes: number;
 }
 
+export interface Options {
+  depth: number;
+  endgame: number;
+  ms: number;
+  /** Play any move within this many discs of the best, at random, so no two games go the same way. */
+  loose?: number;
+  rand?: () => number;
+}
+
 /** Iterative deepening alpha-beta. Every legal move gets its own score, for the overlay. */
-export function search(w: ArrayLike<number>, board: Board, p: Player, { depth, endgame, ms }: { depth: number; endgame: number; ms: number }): Result {
+export function search(w: ArrayLike<number>, board: Board, p: Player, { depth, endgame, ms, loose = 0, rand = Math.random }: Options): Result {
   const b = board.slice();
   const [d0, l0] = count(b);
   const empties = 64 - d0 - l0;
@@ -216,8 +225,10 @@ export function search(w: ArrayLike<number>, board: Board, p: Player, { depth, e
       });
       scored.sort((a, z) => z.v - a.v);
       order = scored.map((s) => s.m);
+      // Once the end is solved, only a move that is just as good will do.
+      const near = scored.filter((s) => s.v >= scored[0].v - (d >= empties ? 0 : loose / 64));
       result = {
-        best: order[0].cell,
+        best: near[Math.floor(rand() * near.length)].m.cell,
         scores: scored.map(({ m, v }) => ({ cell: m.cell, margin: Math.max(-64, Math.min(64, v * 64)) })),
         depth: d,
         exact: d >= empties,
