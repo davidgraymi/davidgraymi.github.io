@@ -10,9 +10,11 @@ export const LEVELS = [
 export type Level = (typeof LEVELS)[number]['id'];
 
 interface Options {
-  /** Called with the new level, before `onNew`: a new level always means a new game. */
+  /** Called with the new level, before `onNew`: a new level means a new game. */
   onLevel: (level: Level) => void;
   onNew?: () => void;
+  /** `onLevel` puts up that level's own game (2048 keeps one per size), so don't start another. */
+  keepsGames?: boolean;
   /** Leave N alone, for games that use the letter themselves. */
   ownsN?: boolean;
 }
@@ -22,7 +24,7 @@ export const startLevel = (root: HTMLElement) =>
   (root.querySelector<HTMLElement>('[data-game-level][aria-pressed="true"]')?.dataset.gameLevel ?? 'medium') as Level;
 
 /** Wire up the bar. `set` changes the level without calling `onLevel`. */
-export function gameBar(root: HTMLElement, { onLevel, onNew, ownsN }: Options) {
+export function gameBar(root: HTMLElement, { onLevel, onNew, keepsGames, ownsN }: Options) {
   const buttons = [...root.querySelectorAll<HTMLButtonElement>('[data-game-level]')];
   let level = startLevel(root);
   const set = (next: Level) => {
@@ -35,7 +37,7 @@ export function gameBar(root: HTMLElement, { onLevel, onNew, ownsN }: Options) {
       if (next === level) return;
       set(next);
       onLevel(next);
-      onNew?.();
+      if (!keepsGames) onNew?.();
     }),
   );
   // After a mouse or finger press, hand the keyboard back to the game. Otherwise

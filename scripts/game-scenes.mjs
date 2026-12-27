@@ -207,7 +207,8 @@ export const scenes = {
     }
   },
 
-  async 'minesweeper-race'(k) {
+  async minesweeper(k) {
+    await k.click('[data-ms-cell]', 7 * 16 + 7);
     const left = () => k.num('[data-ms-left="you"]');
     const start = await left();
     // The hint marks what can be proved, so follow it, at a person's pace.
@@ -386,22 +387,20 @@ export const scenes = {
     for (const letter of 'BRE') await k.press(letter);
   },
 
-  async 'race-2048'(k) {
-    const left = () => k.num('[data-tr-left]');
-    const start = await left();
-    while ((await left()) > start - 130) {
+  async 2048(k) {
+    // Fast forward: the picture wants a board with some history.
+    while ((await k.num('[data-tz-score]')) < 9000) {
       const board = await k.page.evaluate(() => {
         const b = Array(16).fill(0);
-        document.querySelectorAll('[data-tr-tiles="you"] .tr-tile').forEach((el) => (b[el.style.getPropertyValue('--y') * 4 + +el.style.getPropertyValue('--x')] = Number(el.textContent)));
+        document.querySelectorAll('[data-tz-tiles] .tz-tile').forEach((el) => (b[el.style.getPropertyValue('--y') * 4 + +el.style.getPropertyValue('--x')] = Number(el.textContent)));
         return b;
       });
       const key = slide2048(board);
       if (!key) throw new Error('out of moves');
       await k.press(key);
-      await k.run(150, 15);
+      await k.run(150);
     }
     await k.run(300, 200);
-    await k.run(300);
   },
 
   async reaction(k) {

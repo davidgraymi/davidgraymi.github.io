@@ -18,6 +18,9 @@ export default defineConfig({
     '/play/draw-a-digit': '/work/knn-digits',
     '/play/is-it-poisonous': '/work/id3-mushrooms',
     '/play/route-the-robots': '/work/lacam-mapf',
+    // Races that became games of their own.
+    '/play/minesweeper-race': '/play/minesweeper',
+    '/play/race-2048': '/play/2048',
   },
   integrations: [
     mdx(),
