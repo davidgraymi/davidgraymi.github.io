@@ -51,6 +51,14 @@ export function spawnFood(g: Duel, rand: Rand) {
   g.food = free.length ? free[Math.floor(rand() * free.length)] : -1;
 }
 
+/** A first piece of food somewhere the two heads are equally far from. */
+export function fairFood(g: Duel, rand: Rand) {
+  const away = (c: number, s: Snake) => Math.abs((c % N) - (s.body[0] % N)) + Math.abs(Math.floor(c / N) - Math.floor(s.body[0] / N));
+  const taken = new Set(g.snakes.flatMap((s) => s.body));
+  const fair = Array.from({ length: CELLS }, (_, c) => c).filter((c) => !taken.has(c) && away(c, g.snakes[0]) === away(c, g.snakes[1]));
+  g.food = fair[Math.floor(rand() * fair.length)];
+}
+
 export function newDuel(): Duel {
   const row = Math.floor(N / 2);
   const line = (x: number, y: number, back: number) => Array.from({ length: START_LENGTH }, (_, i) => y * N + x + back * i);
@@ -59,7 +67,7 @@ export function newDuel(): Duel {
       { body: line(4, row + 2, -1), dir: 0, alive: true, eaten: 0 },
       { body: line(N - 5, row - 2, 1), dir: 2, alive: true, eaten: 0 },
     ],
-    food: row * N + row, // the first one is halfway between you
+    food: row * N + row, // halfway between you; the game moves it with fairFood
     ticks: 0,
   };
 }

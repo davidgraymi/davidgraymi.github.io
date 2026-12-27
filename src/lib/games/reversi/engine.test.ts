@@ -50,6 +50,18 @@ test('takes an open corner, and solves the end exactly', () => {
   assert.equal(Math.round(r.scores[0].margin), 64);
 });
 
+test('its games differ, but only between moves about as good', () => {
+  const b = start();
+  play(b, moves(b, 1)[0], 1);
+  const played = new Set<number>();
+  for (let i = 0; i < 40; i++) {
+    const r = search(weights, b, 2, { depth: 4, endgame: 8, ms: 5000, loose: 1 });
+    played.add(r.best);
+    assert.ok(r.scores.find((s) => s.cell === r.best)!.margin >= r.scores[0].margin - 1);
+  }
+  assert.ok(played.size > 1);
+});
+
 test('three moves deep, it beats one that grabs the most discs', () => {
   let wins = 0;
   for (let g = 0; g < 10; g++) {
@@ -68,7 +80,8 @@ test('three moves deep, it beats one that grabs the most discs', () => {
       }
       passed = false;
       const greedy = ply < 4 ? ms[(g + ply) % ms.length] : ms.reduce((a, z) => (z.flips.length > a.flips.length ? z : a));
-      const m = p === me && ply >= 4 ? ms.find((x) => x.cell === search(weights, b, p, { depth: 3, endgame: 6, ms: 1e4 }).best)! : greedy;
+      const best = p === me && ply >= 4 ? search(weights, b, p, { depth: 3, endgame: 6, ms: 1e4 }).best : -1;
+      const m = ms.find((x) => x.cell === best) ?? greedy;
       play(b, m, p);
       ply++;
       p = other(p);

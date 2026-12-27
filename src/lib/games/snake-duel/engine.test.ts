@@ -1,7 +1,7 @@
 // Run with: node --test src/lib/games/snake-duel/engine.test.ts
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { N, PARAMS, TARGET, choose, features, impulse, newDuel, next, step, winner, type Dir, type Duel } from './engine.ts';
+import { N, PARAMS, TARGET, choose, fairFood, features, impulse, newDuel, next, step, winner, type Dir, type Duel } from './engine.ts';
 import weights from './weights.json' with { type: 'json' };
 
 const rng = (seed: number) => () => ((seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) >>> 8) / 2 ** 24;
@@ -44,6 +44,19 @@ test('reversing is ignored; eating grows and scores; the target wins', () => {
   step(g, [2, 3], Math.random);
   assert.equal(g.snakes[0].body.length, 3);
   assert.equal(winner(g), 0);
+});
+
+test('the first food moves around but is never nearer to one snake', () => {
+  const rand = rng(5);
+  const seen = new Set<number>();
+  for (let i = 0; i < 200; i++) {
+    const g = newDuel();
+    fairFood(g, rand);
+    const [a, b] = g.snakes.map((s) => Math.abs((s.body[0] % N) - (g.food % N)) + Math.abs(Math.floor(s.body[0] / N) - Math.floor(g.food / N)));
+    assert.equal(a, b);
+    seen.add(g.food);
+  }
+  assert.ok(seen.size > 10);
 });
 
 test('the agent beats a greedy player most of the time', () => {

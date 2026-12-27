@@ -107,3 +107,10 @@ test('each level beats the one below', () => {
   assert.ok(hm >= 20, `hard took ${hm} of 30 from medium`);
   assert.ok(me >= 36, `medium took ${me} of 60 from easy`);
 });
+
+test('an equal choice is not always the same one', () => {
+  const l = empty();
+  const seen = new Set<number>();
+  for (let i = 0; i < 30; i++) seen.add(choose(l, 'medium').edge);
+  assert.ok(seen.size > 5);
+});

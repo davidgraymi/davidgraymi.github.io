@@ -10,6 +10,12 @@ const LEVELS: Record<Level, { depth: number; ms: number }> = {
   medium: { depth: 6, ms: 1000 },
   hard: { depth: 24, ms: 1500 },
 };
+/**
+ * With at least this many pieces left it plays any move rated about as good as its best,
+ * so its games differ. Doing it all game long costs it far more games than it wins.
+ */
+const OPENING = 22;
+const LOOSE = 0.04;
 /** Long enough to see that it is the bot's move, even when the answer is instant. */
 const MIN_THINK_MS = 450;
 const YOU: Player = 1;
@@ -140,7 +146,7 @@ export function mount(root: HTMLElement) {
         Math.max(0, MIN_THINK_MS - (performance.now() - t0)),
       );
     };
-    worker.postMessage({ id, board, player: BOT, ...LEVELS[level], seen });
+    worker.postMessage({ id, board, player: BOT, ...LEVELS[level], seen, loose: board.filter(Boolean).length >= OPENING ? LOOSE : 0 });
   }
 
   function press(s: number) {

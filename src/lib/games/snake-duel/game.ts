@@ -4,7 +4,7 @@
 import { gameBar, type Level } from '../bar';
 import { flowKey, pageKeys, whenAway } from '../keys';
 import { loop, reducedMotion, say, stage } from '../stage';
-import { N, TARGET, choose, impulse, newDuel, opposite, step, winner, type Choice, type Dir } from './engine';
+import { N, TARGET, choose, fairFood, impulse, newDuel, opposite, step, winner, type Choice, type Dir } from './engine';
 import weights from './weights.json';
 
 /** Milliseconds per move. On Easy the agent also skips looking a move ahead. */
@@ -161,6 +161,7 @@ export function mount(root: HTMLElement) {
   }
   function deal() {
     game = newDuel();
+    fairFood(game, Math.random);
     prev = game.snakes.map((s) => s.body.slice());
     turns = [];
     acc = 0;

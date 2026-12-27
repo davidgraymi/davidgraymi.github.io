@@ -173,7 +173,11 @@ export interface Choice {
 }
 
 const pick = <T>(a: T[], rng: () => number) => a[Math.floor(rng() * a.length)];
-const best = (scored: { edge: number; margin: number }[]) => scored.reduce((a, b) => (b.margin > a.margin ? b : a));
+/** The best margin; between equals, any of them. */
+const best = (scored: { edge: number; margin: number }[], rng: () => number) => {
+  const top = Math.max(...scored.map((s) => s.margin));
+  return pick(scored.filter((s) => s.margin === top), rng);
+};
 
 export function choose(l: Lines, level: Level, { ms = 900, rng = Math.random, now = () => performance.now() } = {}): Choice {
   const moves = candidates(l);
@@ -183,13 +187,14 @@ export function choose(l: Lines, level: Level, { ms = 900, rng = Math.random, no
     // Takes what it can, avoids giving anything away, and doesn't plan.
     if (taking) return { edge: moves[0], margin: 0, exact: false };
     if (quiet.length) return { edge: pick(quiet, rng), margin: 0, exact: false };
-    const shortest = chains(l).reduce((a, b) => (b.boxes.length < a.boxes.length ? b : a));
-    return { edge: shortest.opener, margin: 0, exact: false };
+    const all = chains(l);
+    const least = Math.min(...all.map((c) => c.boxes.length));
+    return { edge: pick(all.filter((c) => c.boxes.length === least), rng).opener, margin: 0, exact: false };
   }
   const s = solver();
   if (quiet.length <= 11) {
     try {
-      return { ...best(moves.map((edge) => ({ edge, margin: s.after(l, edge) }))), exact: true };
+      return { ...best(moves.map((edge) => ({ edge, margin: s.after(l, edge) })), rng), exact: true };
     } catch (e) {
       if (!(e instanceof Budget)) throw e;
     }
@@ -226,5 +231,5 @@ export function choose(l: Lines, level: Level, { ms = 900, rng = Math.random, no
     }
     rounds++;
   }
-  return { ...best(pool.map((edge, i) => ({ edge, margin: sum[i] / rounds }))), exact: false };
+  return { ...best(pool.map((edge, i) => ({ edge, margin: sum[i] / rounds })), rng), exact: false };
 }
