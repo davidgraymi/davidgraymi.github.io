@@ -31,6 +31,10 @@ export interface Game {
   story?: { label: string; href: string };
   /** Widest the game wants to be in the player. */
   width: 'sm' | 'md' | 'lg' | 'xl';
+  /** Runs in real time, so P pauses it. */
+  pauses?: true;
+  /** Letters are typed into the game (Wordlet), so full screen is Shift+F. */
+  typing?: true;
 }
 
 export const groups = {
@@ -99,7 +103,7 @@ export const games: Game[] = [
     blurb: 'You and a solver clear the same board from the same opening. It never guesses, and on these boards you never have to either.',
     howTo: [
       'A number says how many mines touch that square. Open every square that isn\'t a mine before the bot does. Open a mine and you lose. If the bot finishes first, you can still finish your board. The clock starts with your first move.',
-      'Click or tap to open. To flag a mine, Ctrl+click (or Cmd+click on a Mac), right-click, press and hold, or turn on Place flags. On a keyboard, arrow keys move, Enter opens and F flags. Opening a number that has all its flags opens the squares around it.',
+      'Click or tap to open. To flag a mine, Ctrl+click (or Cmd+click on a Mac), right-click, press and hold, or turn on Place flags. On a keyboard, arrow keys move, Enter opens and M marks a mine. Opening a number that has all its flags opens the squares around it.',
       'Hint asks the solver to explain the next step on your board. Green squares are safe and amber ones are mines. The bot keeps going while you read.',
     ],
     levels: 'How fast the bot works. The boards are the same.',
@@ -124,6 +128,7 @@ export const games: Game[] = [
     group: 'model',
     story: { label: 'Reinforcement Learning applied to Tetris', href: '/work/tetris-rl' },
     width: 'lg',
+    pauses: true,
   },
   {
     slug: 'air-hockey',
@@ -140,6 +145,7 @@ export const games: Game[] = [
     opponent: 'RL agent',
     group: 'model',
     width: 'md',
+    pauses: true,
   },
   {
     slug: 'checkers',
@@ -205,6 +211,7 @@ export const games: Game[] = [
     group: 'quick',
     story: { label: 'Wordlet', href: '/work/wordlet' },
     width: 'sm',
+    typing: true,
   },
   {
     slug: 'race-2048',
@@ -252,6 +259,7 @@ export const games: Game[] = [
     opponent: 'RL agent',
     group: 'model',
     width: 'md',
+    pauses: true,
   },
   {
     slug: 'lost-signal',
@@ -267,6 +275,7 @@ export const games: Game[] = [
     opponent: 'Gravity',
     group: 'quick',
     width: 'md',
+    pauses: true,
   },
   {
     slug: 'cut-off',
@@ -283,6 +292,7 @@ export const games: Game[] = [
     opponent: 'Territory search',
     group: 'model',
     width: 'md',
+    pauses: true,
   },
   {
     slug: 'pong',
@@ -299,6 +309,7 @@ export const games: Game[] = [
     opponent: 'Policy network',
     group: 'model',
     width: 'md',
+    pauses: true,
   },
   {
     slug: 'cornered',
@@ -316,6 +327,7 @@ export const games: Game[] = [
     group: 'model',
     story: { label: 'LaCam for Multi-Agent Path Finding', href: '/work/lacam-mapf' },
     width: 'md',
+    pauses: true,
   },
 ];
 

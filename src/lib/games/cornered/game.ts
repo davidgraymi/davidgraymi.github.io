@@ -1,7 +1,7 @@
 // DOM wiring for "Cornered" (src/components/games/Cornered.astro). The chase is in
 // ./engine.ts. ./worker.ts plans each pursuer step while they walk the last one.
 import { gameBar } from '../bar';
-import { flowKey, pageKeys } from '../keys';
+import { flowKey, pageKeys, whenAway } from '../keys';
 import { loop, say, stage } from '../stage';
 import { CELLS, LIVES, W, YOUR_SPEED, advance, give, place, regroup, world, type Dir, type Level } from './engine';
 
@@ -258,8 +258,7 @@ export function mount(root: HTMLElement) {
 
   startBtn.addEventListener('click', go);
   pauseBtn.addEventListener('click', () => (phase === 'paused' ? resume() : pause()));
-  addEventListener('blur', pause);
-  document.addEventListener('visibilitychange', () => document.hidden && pause());
+  whenAway(pause);
   new IntersectionObserver((es) => es.some((e) => !e.isIntersecting) && pause()).observe(canvas);
   routes.addEventListener('change', () => view.redraw());
   gameBar(root, {

@@ -213,7 +213,7 @@ export function mount(root: HTMLElement) {
     });
     el.addEventListener('keydown', (e) => {
       held = false;
-      if (e.key.toLowerCase() === 'f' && !e.metaKey && !e.ctrlKey) {
+      if (e.key.toLowerCase() === 'm' && !e.metaKey && !e.ctrlKey) {
         e.preventDefault();
         return flag(c);
       }

@@ -47,7 +47,7 @@ import GameBar from './GameBar.astro';
 
 <script>
   import { gameBar, type Level } from '~/lib/games/bar';
-  import { flowKey } from '~/lib/games/keys';
+  import { flowKey, whenAway } from '~/lib/games/keys';
 
   // Medium is the original game, so it keeps the best score people already have.
   const KEY: Record<Level, string> = { easy: 'lost-signal-best:easy', medium: 'lost-signal-best', hard: 'lost-signal-best:hard' };
@@ -283,10 +283,9 @@ import GameBar from './GameBar.astro';
       if (running && (e.buttons || e.pointerType === 'mouse')) target = toX(e);
     });
 
-    document.addEventListener('visibilitychange', () => document.hidden && pause());
     // Tabbing or clicking away to the rest of the page, or another window, pauses.
     document.addEventListener('focusin', (e) => running && !root.contains(e.target as Node) && pause());
-    addEventListener('blur', pause);
+    whenAway(pause);
 
     const refresh = () => {
       readColours();

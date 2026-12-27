@@ -3,10 +3,13 @@
 /** The full-screen player, where nothing else on the page wants the keyboard. */
 export const inPlayer = () => document.documentElement.classList.contains('play-shell');
 
+/** Fields that take typing. A switch doesn't. */
+export const FIELDS = 'input:not([type="checkbox"]), textarea, select, [contenteditable]';
+
 /** Whether a key press is aimed at a field, an open dialog or a focused button instead of the game. */
 function spokenFor(e: KeyboardEvent) {
   const t = e.target as HTMLElement;
-  if (e.metaKey || e.ctrlKey || e.altKey || t.closest('input:not([type="checkbox"]), textarea, select, [contenteditable], dialog[open]')) return true;
+  if (e.metaKey || e.ctrlKey || e.altKey || t.closest(FIELDS) || document.querySelector('dialog[open]')) return true;
   // Space and Enter belong to whichever button or switch has focus.
   return (e.key === ' ' || e.key === 'Enter') && !!t.closest('button, a, input, summary');
 }
@@ -36,6 +39,17 @@ export function flowKey(e: KeyboardEvent, playing: boolean, go: () => void, paus
   if (!(playing ? [' ', 'p', 'escape'] : [' ', 'p', 'enter']).includes(k)) return false;
   if (!e.repeat) (playing ? pause : go)();
   return true;
+}
+
+/** Sent by the player when something covers the game, like the How to play sheet. */
+const COVERED = 'play:covered';
+export const coverGame = () => document.dispatchEvent(new Event(COVERED));
+
+/** Pause a real-time game when the player looks away: another tab, another window, or a sheet on top. */
+export function whenAway(pause: () => void) {
+  addEventListener('blur', pause);
+  document.addEventListener('visibilitychange', () => document.hidden && pause());
+  document.addEventListener(COVERED, pause);
 }
 
 /**
