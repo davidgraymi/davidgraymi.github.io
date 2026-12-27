@@ -9,7 +9,7 @@
  * human-ish pace chosen by the difficulty.
  */
 import { gameBar, type Level } from '../bar';
-import { flowKey, gameKeys, inPlayer } from '../keys';
+import { flowKey, gameKeys, inPlayer, whenAway } from '../keys';
 import { HEIGHT, SHAPES, WIDTH, Tetris, type Board } from './engine';
 import { bestPlacement, type Plan } from './bot';
 
@@ -540,12 +540,9 @@ export function mount(root: HTMLElement) {
 
   gameBar(root, { onLevel: (l) => (level = l), onNew: reset });
 
-  // Pause when the player leaves: tab hidden, window switched, or (in an article,
+  // Pause when the player leaves: see whenAway, or (in an article,
   // where the game needs focus for its keys) focus moves out of the game.
-  document.addEventListener('visibilitychange', () => {
-    if (document.hidden) pause();
-  });
-  addEventListener('blur', pause);
+  whenAway(pause);
   root.addEventListener('focusout', (e) => {
     if (inPlayer()) return;
     const next = e.relatedTarget as Node | null;

@@ -2,7 +2,7 @@
 // network live in ./engine.ts; this file runs them at a fixed 120 Hz, draws the
 // court and mirrors what the network sees and does into the readout.
 import { gameBar, type Level } from '../bar';
-import { flowKey, pageKeys } from '../keys';
+import { flowKey, pageKeys, whenAway } from '../keys';
 import { loop, reducedMotion, say, stage } from '../stage';
 import { DECIDE_EVERY, DT, H, INSET, PADDLE_H, PADDLE_W, R, W, ACTIONS, argmax, clampPaddle, forward, moveBot, observe, serve, step, type Side } from './engine';
 import weights from './weights.json';
@@ -213,12 +213,11 @@ export function mount(root: HTMLElement) {
       steer();
     },
   );
-  addEventListener('blur', () => {
+  whenAway(() => {
     held.clear();
     steer();
     pause();
   });
-  document.addEventListener('visibilitychange', () => document.hidden && pause());
   startBtn.addEventListener('click', begin);
   pauseBtn.addEventListener('click', () => (phase === 'paused' ? begin() : pause()));
   gameBar(root, {

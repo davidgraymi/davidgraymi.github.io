@@ -2,7 +2,7 @@
 // and the network live in ./engine.ts and run at a fixed 240 Hz; this file reads
 // the controls, draws the table and keeps score.
 import { gameBar, type Level } from '../bar';
-import { flowKey, pageKeys } from '../keys';
+import { flowKey, pageKeys, whenAway } from '../keys';
 import { loop, reducedMotion, say, stage } from '../stage';
 import { AGENT_SPEED, DECIDE_EVERY, DT, GOAL_W, GUARD_Y, H, HUMAN_SPEED, MALLET_R, PUCK_R, W, faceOff, forecast, moveAgent, moveToward, observe, policy, step, type Side } from './engine';
 import weights from './weights.json';
@@ -258,11 +258,10 @@ export function mount(root: HTMLElement) {
     },
     (e) => held.delete(DIR[e.key.toLowerCase()]),
   );
-  addEventListener('blur', () => {
+  whenAway(() => {
     held.clear();
     pause();
   });
-  document.addEventListener('visibilitychange', () => document.hidden && pause());
   hint.addEventListener('change', view.redraw);
   startBtn.addEventListener('click', begin);
   pauseBtn.addEventListener('click', () => (phase === 'paused' ? begin() : pause()));

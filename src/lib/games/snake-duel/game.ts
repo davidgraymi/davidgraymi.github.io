@@ -2,7 +2,7 @@
 // the agent live in ./engine.ts. Both snakes commit to a turn, then move at the
 // same moment; the agent never sees which key you are holding.
 import { gameBar, type Level } from '../bar';
-import { flowKey, pageKeys } from '../keys';
+import { flowKey, pageKeys, whenAway } from '../keys';
 import { loop, reducedMotion, say, stage } from '../stage';
 import { N, TARGET, choose, impulse, newDuel, opposite, step, winner, type Choice, type Dir } from './engine';
 import weights from './weights.json';
@@ -229,8 +229,7 @@ export function mount(root: HTMLElement) {
   const lift = () => (from = null);
   canvas.addEventListener('pointerup', lift);
   canvas.addEventListener('pointercancel', lift);
-  addEventListener('blur', pause);
-  document.addEventListener('visibilitychange', () => document.hidden && pause());
+  whenAway(pause);
   startBtn.addEventListener('click', begin);
   pauseBtn.addEventListener('click', () => (phase === 'paused' ? begin() : pause()));
   gameBar(root, { onLevel: (l) => (level = l), onNew: reset });

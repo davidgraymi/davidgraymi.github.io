@@ -211,6 +211,7 @@ const keyRows = ['QWERTYUIOP', 'ASDFGHJKL', 'ZXCVBNM'];
 </style>
 
 <script>
+  import { inPlayer } from '~/lib/games/keys';
   import { gameBar } from '~/lib/games/bar';
   import {
     MAX_GUESSES,
@@ -533,6 +534,8 @@ const keyRows = ['QWERTYUIOP', 'ASDFGHJKL', 'ZXCVBNM'];
 
     document.addEventListener('keydown', (e) => {
       if (e.defaultPrevented || e.metaKey || e.ctrlKey || e.altKey) return;
+      // Letters are guesses here, so the player's full-screen key is Shift+F.
+      if (inPlayer() && e.shiftKey && e.key.toLowerCase() === 'f') return;
       const target = e.target as HTMLElement | null;
       if (target?.closest('input, textarea, select, [contenteditable], dialog')) return;
       if (document.querySelector('dialog[open]')) return;

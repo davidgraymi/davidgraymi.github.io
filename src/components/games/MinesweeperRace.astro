@@ -28,7 +28,7 @@ const cells = Array.from({ length: CELLS }, (_, i) => i);
     </div>
 
     <div class="g-main g-tray mt-2 p-2.5 sm:p-3">
-      <div class="ms-board" style={`--w:${W};--h:${H}`} role="group" aria-label="Board. Arrow keys move, Enter opens, F flags.">
+      <div class="ms-board" style={`--w:${W};--h:${H}`} role="group" aria-label="Board. Arrow keys move, Enter opens, M marks a mine.">
         {cells.map((c) => <button type="button" class="ms-cell" data-ms-cell data-state="hidden" tabindex="-1" aria-label={name(c)} />)}
       </div>
     </div>

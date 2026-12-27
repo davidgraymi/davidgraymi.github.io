@@ -46,11 +46,14 @@ export function gameBar(root: HTMLElement, { onLevel, onNew, ownsN }: Options) {
     }),
   );
   if (onNew) {
-    root.querySelector('[data-game-new]')?.addEventListener('click', onNew);
+    const button = root.querySelector<HTMLElement>('[data-game-new]');
+    button?.addEventListener('click', onNew);
     if (!ownsN && inPlayer()) {
+      if (button) button.title = 'New game (N)';
+      button?.setAttribute('aria-keyshortcuts', 'N');
       pageKeys(root, (e) => {
-        if (e.key.toLowerCase() !== 'n' || e.repeat) return;
-        onNew();
+        if (e.key.toLowerCase() !== 'n') return;
+        if (!e.repeat) onNew();
         return true;
       });
     }

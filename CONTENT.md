@@ -134,9 +134,10 @@ and set `--g-ratio` if the board isn't square.
 
 1. Write the game as a self-contained component in `src/components/games/`. Wire
    the bar with `gameBar()` from `src/lib/games/bar.ts` and take keys through
-   `src/lib/games/keys.ts`. `DESIGN.md` lists the shared keys.
+   `src/lib/games/keys.ts`. `DESIGN.md` lists the shared keys; leave F, N, P
+   and ? to them.
 2. Add an entry to `src/data/games.ts`: title, blurb, how-to-play text, what the
-   difficulty changes (`levels`), who you're playing against, and the write-up it came from.
+   difficulty changes (`levels`), `pauses: true` if it runs in real time, who you're playing against, and the write-up it came from.
 3. Map its slug to the component in `src/pages/play/[game].astro`.
 4. Add a scene to `scripts/game-scenes.mjs`: a few lines that play the game to a
    moment worth a picture.
