@@ -25,6 +25,15 @@ const widths: Record<Game['width'], string> = {
   lg: 'max-w-4xl',
   xl: 'max-w-6xl',
 };
+
+// The keys every game shares. Where letters are guesses (Wordlet), F needs Shift.
+const fullKey = game.typing ? 'Shift+F' : 'F';
+const keys = [
+  { does: 'Full screen', press: [fullKey], full: true },
+  { does: 'How to play', press: ['?'] },
+  ...(game.typing ? [] : [{ does: 'New game', press: ['N'] }]),
+  ...(game.pauses ? [{ does: 'Pause', press: ['P', 'Esc'] }] : []),
+];
 ---
 
 <!doctype html>
@@ -44,10 +53,10 @@ const widths: Record<Game['width'], string> = {
         <p class="truncate text-[0.75rem] text-on-surface-variant max-sm:hidden">vs. {game.opponent}</p>
       </div>
       <div class="flex items-center gap-2 justify-self-end">
-        <button type="button" class="g-icon-btn" data-howto-open aria-label="How to play" title="How to play">
+        <button type="button" class="g-icon-btn" data-howto-open aria-label="How to play" title="How to play (?)" aria-keyshortcuts="?">
           <Icon name="info" size={17} />
         </button>
-        <button type="button" class="g-icon-btn" data-fullscreen hidden aria-label="Full screen" title="Full screen">
+        <button type="button" class="g-icon-btn" data-fullscreen data-key={fullKey} hidden aria-label="Full screen" title={`Full screen (${fullKey})`} aria-keyshortcuts={fullKey}>
           <span data-fs-enter><Icon name="expand" size={16} /></span>
           <span data-fs-exit hidden><Icon name="shrink" size={16} /></span>
         </button>
@@ -76,6 +85,20 @@ const widths: Record<Game['width'], string> = {
           {game.howTo.map((p) => <p>{p}</p>)}
           <p><strong class="font-semibold text-on-surface">Difficulty.</strong> {game.levels}</p>
         </div>
+        <dl class="play-keys mt-5 gap-y-2 text-[0.875rem]" aria-label="Keys">
+          {
+            keys.map((k) => (
+              <div class="flex items-center justify-between gap-4" data-full-key={k.full} hidden={k.full}>
+                <dt class="text-on-surface-variant">{k.does}</dt>
+                <dd class="flex gap-1.5">
+                  {k.press.map((p) => (
+                    <kbd class="g-kbd">{p}</kbd>
+                  ))}
+                </dd>
+              </div>
+            ))
+          }
+        </dl>
         <div class="mt-7 grid gap-2">
           <form method="dialog">
             <button class="g-btn g-btn-block" autofocus>
@@ -164,6 +187,15 @@ const widths: Record<Game['width'], string> = {
     backdrop-filter: blur(14px);
     animation: play-fade-in 320ms var(--g-ease) both;
   }
+  /* The shared keys: only where there is likely a keyboard. */
+  .play-keys {
+    display: none;
+  }
+  @media (any-pointer: fine) {
+    .play-keys {
+      display: grid;
+    }
+  }
   @keyframes play-sheet-in {
     from {
       opacity: 0;
@@ -184,9 +216,22 @@ const widths: Record<Game['width'], string> = {
 </style>
 
 <script>
+  import { FIELDS, coverGame } from '~/lib/games/keys';
+
   // ---- How to play: shown on the first visit to each game, then on demand ----
   const howto = document.querySelector<HTMLDialogElement>('[data-howto]')!;
-  document.querySelector('[data-howto-open]')!.addEventListener('click', () => howto.showModal());
+  const openHowto = () => {
+    coverGame(); // a real-time game pauses while you read
+    howto.showModal();
+  };
+  // After a mouse press, let go of a toolbar button, or the next Space would
+  // press it again instead of playing.
+  const letGo = (e: MouseEvent) => e.detail > 0 && (e.currentTarget as HTMLElement).blur();
+  const howtoBtn = document.querySelector<HTMLButtonElement>('[data-howto-open]')!;
+  howtoBtn.addEventListener('click', (e) => {
+    letGo(e);
+    openHowto();
+  });
   // Opened on load, the sheet has no earlier focus to hand back, so focus would
   // stay on its (now hidden) Play button and the games' page-level keys would
   // ignore it. Hand focus back to the page instead.
@@ -211,21 +256,43 @@ const widths: Record<Game['width'], string> = {
 
   // ---- Full screen, where the browser allows it (not iPhone Safari) ----
   const fsBtn = document.querySelector<HTMLButtonElement>('[data-fullscreen]')!;
+  const toggleFull = () => {
+    if (document.fullscreenElement) void document.exitFullscreen();
+    else void document.documentElement.requestFullscreen().catch(() => {});
+  };
   if (document.fullscreenEnabled) {
     fsBtn.hidden = false;
+    document.querySelector<HTMLElement>('[data-full-key]')!.hidden = false;
     const sync = () => {
       const on = !!document.fullscreenElement;
       fsBtn.querySelector<HTMLElement>('[data-fs-enter]')!.hidden = on;
       fsBtn.querySelector<HTMLElement>('[data-fs-exit]')!.hidden = !on;
       fsBtn.setAttribute('aria-label', on ? 'Exit full screen' : 'Full screen');
-      fsBtn.title = fsBtn.getAttribute('aria-label')!;
+      fsBtn.title = `${fsBtn.getAttribute('aria-label')} (${fsBtn.dataset.key})`;
     };
-    fsBtn.addEventListener('click', () => {
-      if (document.fullscreenElement) void document.exitFullscreen();
-      else void document.documentElement.requestFullscreen().catch(() => {});
+    fsBtn.addEventListener('click', (e) => {
+      letGo(e);
+      toggleFull();
     });
     document.addEventListener('fullscreenchange', sync);
   }
+
+  // ---- Shared keys: F full screen, ? how to play ----
+  // N (new game) lives in lib/games/bar.ts and P (pause) in lib/games/keys.ts.
+  const typing = fsBtn.dataset.key !== 'F';
+  document.addEventListener('keydown', (e) => {
+    if (e.defaultPrevented || e.repeat || e.metaKey || e.ctrlKey || e.altKey) return;
+    if ((e.target as HTMLElement).closest(FIELDS)) return;
+    const key = e.key.toLowerCase();
+    if (key === 'f' && (!typing || e.shiftKey)) {
+      if (!document.fullscreenEnabled) return;
+      toggleFull();
+    } else if (key === '?') {
+      if (howto.open) howto.close();
+      else openHowto();
+    } else return;
+    e.preventDefault();
+  });
 
   // ---- Keep game keys from scrolling the stage ----
   // Registered after `load` so it runs after every game's own window listener

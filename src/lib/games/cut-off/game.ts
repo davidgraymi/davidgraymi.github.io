@@ -1,7 +1,7 @@
 // DOM wiring for "Cut off" (src/components/games/CutOff.astro). The rules and the
 // search are in ./engine.ts; the bot decides in ./worker.ts between two ticks.
 import { gameBar } from '../bar';
-import { flowKey, pageKeys } from '../keys';
+import { flowKey, pageKeys, whenAway } from '../keys';
 import { loop, reducedMotion, say, stage } from '../stage';
 import { LEVELS, N, choose, start, territory, tick, type Dir, type Level } from './engine';
 
@@ -270,8 +270,7 @@ export function mount(root: HTMLElement) {
 
   startBtn.addEventListener('click', go);
   pauseBtn.addEventListener('click', () => (phase === 'paused' ? resume() : pause()));
-  addEventListener('blur', pause);
-  document.addEventListener('visibilitychange', () => document.hidden && pause());
+  whenAway(pause);
   new IntersectionObserver((es) => es.some((e) => !e.isIntersecting) && pause()).observe(canvas);
   overlay.addEventListener('change', () => view.redraw());
   gameBar(root, { onLevel: (l) => (level = l), onNew: reset });
