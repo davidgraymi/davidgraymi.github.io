@@ -2,7 +2,7 @@
 import type { GetStaticPaths } from 'astro';
 import CutOff from '~/components/games/CutOff.astro';
 import Play from '~/layouts/Play.astro';
-import MinesweeperRace from '~/components/games/MinesweeperRace.astro';
+import Minesweeper from '~/components/games/Minesweeper.astro';
 import { games, type Game } from '~/data/games';
 import Reversi from '~/components/games/Reversi.astro';
 import { site } from '~/site.config';
@@ -19,7 +19,7 @@ import SnakeDuel from '~/components/games/SnakeDuel.astro';
 import TetrisVsBot from '~/components/games/TetrisVsBot.astro';
 import Pong from '~/components/games/Pong.astro';
 import Wordlet from '~/components/games/Wordlet.astro';
-import Race2048 from '~/components/games/Race2048.astro';
+import Game2048 from '~/components/games/Game2048.astro';
 
 /** Slug -> component. Every entry in src/data/games.ts needs one, or the build fails. */
 const components = {
@@ -29,11 +29,11 @@ const components = {
   'four-in-a-row': FourInARow,
   reversi: Reversi,
   'rock-paper-scissors': RockPaperScissors,
-  'minesweeper-race': MinesweeperRace,
+  minesweeper: Minesweeper,
   'dots-and-boxes': DotsAndBoxes,
   'hidden-fleet': HiddenFleet,
   wordlet: Wordlet,
-  'race-2048': Race2048,
+  '2048': Game2048,
   reaction: ReactionTest,
   'snake-duel': SnakeDuel,
   'lost-signal': LostSignal,

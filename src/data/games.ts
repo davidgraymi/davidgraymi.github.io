@@ -26,7 +26,7 @@ export interface Game {
   length: string;
   /** What's on the other side of the board. */
   opponent: string;
-  group: 'model' | 'quick';
+  group: 'model' | 'solo';
   /** The write-up the game came from, if any. */
   story?: { label: string; href: string };
   /** Widest the game wants to be in the player. */
@@ -42,9 +42,9 @@ export const groups = {
     title: 'Play against the model',
     lead: 'Each of these runs a real model or solver in your browser and shows its working. Several come from my projects.',
   },
-  quick: {
-    title: 'Quick games',
-    lead: 'Small ones. A minute or two each, nothing to install, scores stay in this browser.',
+  solo: {
+    title: 'Solo games',
+    lead: 'Just you and a score to beat. Nothing to install, and scores stay in this browser.',
   },
 } as const;
 
@@ -98,19 +98,20 @@ export const games: Game[] = [
     width: 'md',
   },
   {
-    slug: 'minesweeper-race',
-    title: 'Minesweeper race',
-    blurb: 'You and a solver clear the same board from the same opening. It never guesses, and on these boards you never have to either.',
+    slug: 'minesweeper',
+    title: 'Minesweeper',
+    blurb: 'The three classic boards, with the bad luck taken out: every one can be finished without a guess. Race a solver if the clock isn\'t enough.',
     howTo: [
-      'A number says how many mines touch that square. Open every square that isn\'t a mine before the bot does. Open a mine and you lose. If the bot finishes first, you can still finish your board. The clock starts with your first move.',
-      'Click or tap to open. To flag a mine, Ctrl+click (or Cmd+click on a Mac), right-click, press and hold, or turn on Place flags. On a keyboard, arrow keys move, Enter opens and M marks a mine. Opening a number that has all its flags opens the squares around it.',
-      'Hint asks the solver to explain the next step on your board. Green squares are safe and amber ones are mines. The bot keeps going while you read.',
+      'A number says how many mines touch that square. Open every square that isn\'t a mine. Your first square is always safe, and it starts the clock.',
+      'Click or tap to open. To flag a mine, Ctrl+click (or Cmd+click on a Mac), right-click, press and hold, or turn on Place flags. On a keyboard, arrow keys move, Enter opens and M marks a mine. Opening a number that has all its flags opens the squares around it. On a phone, drag the larger boards to move around them.',
+      'Hint asks the solver to explain the next step on your board. Green squares are safe and amber ones are mines. The clock keeps going while you read.',
+      'Turn on Race the bot and the solver clears its own copy of the board, from the same opening. If it finishes first, you can still finish yours.',
     ],
-    levels: 'How fast the bot works. The boards are the same.',
+    levels: 'The size of the board. Easy is 9×9 with 10 mines, Medium 16×16 with 40, and Hard 30×16 with 99. In a race, the bot also works faster. Each size keeps its own best time in this browser.',
     controls: 'Mouse, touch or keyboard',
-    length: '1–3 min',
-    opponent: 'Constraint solver',
-    group: 'model',
+    length: '1–15 min',
+    opponent: 'The clock',
+    group: 'solo',
     width: 'md',
   },
   {
@@ -208,26 +209,27 @@ export const games: Game[] = [
     controls: 'Keyboard or touch',
     length: '3 min, once a day',
     opponent: 'Your vocabulary',
-    group: 'quick',
+    group: 'solo',
     story: { label: 'Wordlet', href: '/work/wordlet' },
     width: 'sm',
     typing: true,
   },
   {
-    slug: 'race-2048',
-    title: '2048 race',
-    blurb: 'You and the bot get the same tiles in the same order, and 200 moves each. The only difference is how well you merge.',
+    slug: '2048',
+    title: '2048',
+    blurb: 'Slide, merge, and keep going. It doesn\'t stop at 2048: the game ends when nothing on the board can move.',
     howTo: [
-      'Slide all your tiles one way. Two equal tiles that meet become one worth double, and that is what you score. After 200 moves, or when neither of you can move, the higher score wins.',
-      'Swipe on your board, or use the arrow keys or WASD. The bot makes one move for each of yours, so take your time.',
-      'Each new tile has the same value for both of you and lands by the same random draw, among whichever squares each of you has empty. The bot can\'t see what is coming.',
+      'Slide all the tiles one way. Two equal tiles that meet become one worth double, and that is what you score. Every slide adds a new tile, and the game ends when the board is full and nothing can merge.',
+      'Swipe on the board, or use the arrow keys or WASD. U takes a move back, three times a game. Making the same move again brings the same tile.',
+      'Hint (or H) asks a search to play out the next few tiles. The bars show how it rates each direction.',
+      'Your game is saved in this browser, one for each size, so you can close the tab and come back to it.',
     ],
-    levels: 'How the bot picks. Easy grabs the biggest merge, Medium judges the board each slide leaves, and Hard also plays out the next two tiles.',
+    levels: 'The size of the board. Easy is 5×5, Medium is the usual 4×4, and Hard is 3×3, where even 512 is a good game. Changing it keeps the game you were in.',
     controls: 'Swipe or arrow keys',
-    length: '2–5 min',
-    opponent: 'Expectimax search',
-    group: 'model',
-    width: 'xl',
+    length: 'As long as you last',
+    opponent: 'A full board',
+    group: 'solo',
+    width: 'md',
   },
   {
     slug: 'reaction',
@@ -241,7 +243,7 @@ export const games: Game[] = [
     controls: 'Click, tap or Space',
     length: '30 s',
     opponent: 'The clock',
-    group: 'quick',
+    group: 'solo',
     width: 'md',
   },
   {
@@ -273,7 +275,7 @@ export const games: Game[] = [
     controls: 'Keyboard or touch',
     length: '1 min',
     opponent: 'Gravity',
-    group: 'quick',
+    group: 'solo',
     width: 'md',
     pauses: true,
   },
