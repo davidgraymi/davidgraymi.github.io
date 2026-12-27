@@ -36,6 +36,8 @@ export function mount(root: HTMLElement) {
   let level: Level = 'medium';
   let cursor = 0;
   let began = 0;
+  /** How long the bot took, or 0 while it is still working. */
+  let botMs = 0;
   let boomAt = -1;
   let botTimer = 0;
   let clockTimer = 0;
@@ -88,12 +90,19 @@ export function mount(root: HTMLElement) {
       open(board.mines, its.seen, its.queue.shift()!);
       its.queue = its.queue.filter((c) => its.seen[c] === HIDDEN);
       progress();
-      if (left(its.seen) === 0) return finish('bot');
+      if (left(its.seen) === 0) return botDone();
       botTurn();
     }, wait);
   }
 
-  function finish(winner: 'you' | 'bot', boom = false) {
+  /** The bot wins the race, but your board stays open until you finish it. */
+  function botDone() {
+    botMs = performance.now() - began;
+    say(status, `The bot wins in ${clock(botMs)}.`, `You have ${squares(left(seen))} left. Keep going and finish your board.`);
+  }
+
+  /** Your board is done: cleared, or you opened a mine. */
+  function finish(boom = false) {
     const ms = performance.now() - began;
     clearTimeout(botTimer);
     clearInterval(clockTimer);
@@ -102,9 +111,9 @@ export function mount(root: HTMLElement) {
     render();
     timeEl.textContent = clock(ms);
     hintBtn.disabled = true;
-    if (winner === 'you') say(status, `You win in ${clock(ms)}.`, `The bot had ${squares(left(its.seen))} left. It was ${THINKS[its.step!.tier]}.`);
-    else if (boom) say(status, 'That was a mine.', 'The bot wins. It never opens a square it can\'t prove.');
-    else say(status, `The bot wins in ${clock(ms)}.`, `You had ${squares(left(seen))} left.`);
+    if (boom) say(status, 'That was a mine.', botMs ? `The bot had already won in ${clock(botMs)}.` : 'The bot wins. It never opens a square it can\'t prove.');
+    else if (botMs) say(status, `You cleared it in ${clock(ms)}.`, `The bot won in ${clock(botMs)}.`);
+    else say(status, `You win in ${clock(ms)}.`, `The bot had ${squares(left(its.seen))} left. It was ${THINKS[its.step!.tier]}.`);
   }
 
   function dig(c: number) {
@@ -118,10 +127,10 @@ export function mount(root: HTMLElement) {
     const boom = targets.find((t) => board.mines[t]);
     if (boom !== undefined) {
       boomAt = boom;
-      return finish('bot', true);
+      return finish(true);
     }
     targets.forEach((t) => open(board.mines, seen, t).forEach((o) => (flags[o] = 0)));
-    if (left(seen) === 0) return finish('you');
+    if (left(seen) === 0) return finish();
     render();
   }
   function flag(c: number) {
@@ -161,6 +170,7 @@ export function mount(root: HTMLElement) {
     total = left(seen);
     phase = 'ready';
     boomAt = -1;
+    botMs = 0;
     cursor = board.first;
     hintBtn.disabled = false;
     clearHint();
