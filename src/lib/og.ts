@@ -43,11 +43,11 @@ const font = (pkg: string, file: string) => readFile(require.resolve(`${pkg}/fil
 let fonts: Promise<{ name: string; data: Buffer; weight: 400 | 500 | 600 | 700; style: 'normal' }[]> | undefined;
 const loadFonts = () =>
   (fonts ??= Promise.all([
-    font('@fontsource/inter', 'inter-latin-400-normal.woff').then((data) => ({ name: 'Inter', data, weight: 400 as const, style: 'normal' as const })),
-    font('@fontsource/inter', 'inter-latin-700-normal.woff').then((data) => ({ name: 'Inter', data, weight: 700 as const, style: 'normal' as const })),
+    font('@fontsource/inter', 'inter-latin-400-normal.woff2').then((data) => ({ name: 'Inter', data, weight: 400 as const, style: 'normal' as const })),
+    font('@fontsource/inter', 'inter-latin-700-normal.woff2').then((data) => ({ name: 'Inter', data, weight: 700 as const, style: 'normal' as const })),
     // Newsreader is the voice face: titles and headlines, as on the site.
-    font('@fontsource/newsreader', 'newsreader-latin-500-normal.woff').then((data) => ({ name: 'Serif', data, weight: 500 as const, style: 'normal' as const })),
-    font('@fontsource/jetbrains-mono', 'jetbrains-mono-latin-600-normal.woff').then((data) => ({ name: 'Mono', data, weight: 600 as const, style: 'normal' as const })),
+    font('@fontsource/newsreader', 'newsreader-latin-500-normal.woff2').then((data) => ({ name: 'Serif', data, weight: 500 as const, style: 'normal' as const })),
+    font('@fontsource/jetbrains-mono', 'jetbrains-mono-latin-600-normal.woff2').then((data) => ({ name: 'Mono', data, weight: 600 as const, style: 'normal' as const })),
   ]));
 
 type Node = { type: string; props: Record<string, unknown> & { style?: Record<string, unknown>; children?: unknown } };
