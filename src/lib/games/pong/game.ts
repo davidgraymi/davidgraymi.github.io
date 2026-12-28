@@ -4,12 +4,13 @@
 import { gameBar, type Level } from '../bar';
 import { flowKey, pageKeys, whenAway } from '../keys';
 import { loop, reducedMotion, say, stage } from '../stage';
-import { DECIDE_EVERY, DT, H, INSET, PADDLE_H, PADDLE_W, R, W, ACTIONS, argmax, clampPaddle, forward, moveBot, observe, serve, step, type Side } from './engine';
+import { DECIDE_EVERY, DT, H, INSET, PADDLE_H, PADDLE_W, R, W, ACTIONS, argmax, clampPaddle, forward, mirror, moveBot, observe, serve, step, type Side } from './engine';
 import weights from './weights.json';
 
 const TARGET = 7;
 const KEY_SPEED = 2.8;
 const DRAG_SPEED = 9;
+const NAMES: Record<Side, string> = { left: 'AI 1', right: 'AI 2' };
 /** One network at three points in a single training run. */
 const CHECKPOINT = { easy: 'early', medium: 'later', hard: 'trained' } as const satisfies Record<Level, keyof typeof weights>;
 type Phase = 'idle' | 'serving' | 'running' | 'paused' | 'over';
@@ -28,10 +29,13 @@ export function mount(root: HTMLElement) {
   const actionEls = $$('[data-pong-action]');
 
   let level: Level = 'medium';
+  let watching = false;
   let phase: Phase = 'idle';
   let score = { left: 0, right: 0 };
   let court = serve('left', Math.random);
   let action = 1;
+  /** What the network does with the left paddle, when it has both. */
+  let leftAction = 1;
   let ticks = 0;
   let acc = 0;
   let wait = 0;
@@ -76,16 +80,21 @@ export function mount(root: HTMLElement) {
   }
 
   function tick() {
-    if (keyDir) {
+    const { w } = weights[CHECKPOINT[level]];
+    if (ticks++ % DECIDE_EVERY === 0) {
+      action = argmax(forward(w, observe(court)));
+      if (watching) leftAction = argmax(forward(w, observe(mirror(court))));
+    }
+    if (watching) moveBot(court, leftAction, 'left');
+    else if (keyDir) {
       court.left = clampPaddle(court.left + keyDir * KEY_SPEED * DT);
       target = null;
     } else if (target !== null) {
       const d = target - court.left;
       court.left = clampPaddle(court.left + Math.sign(d) * Math.min(Math.abs(d), DRAG_SPEED * DT));
     }
-    if (ticks++ % DECIDE_EVERY === 0) action = argmax(forward(weights[CHECKPOINT[level]].w, observe(court)));
     moveBot(court, action);
-    const e = step(court);
+    const e = step(court, watching ? Infinity : undefined);
     if (e.hit) longest = Math.max(longest, court.rally);
     if (e.point) point(e.point);
   }
@@ -95,7 +104,7 @@ export function mount(root: HTMLElement) {
     scoreEls[who].textContent = String(score[who]);
     const toward: Side = who === 'left' ? 'right' : 'left';
     if (score[who] === TARGET) return finish(who);
-    say(status, who === 'left' ? 'Your point.' : 'Its point.', court.rally > 1 ? `${court.rally} hits in that rally.` : '');
+    say(status, watching ? `Point to ${NAMES[who]}.` : who === 'left' ? 'Your point.' : 'Its point.', court.rally > 1 ? `${court.rally} hits in that rally.` : '');
     court = serve(toward, Math.random, court.left, court.right);
     trail = [];
     wait = 700;
@@ -105,7 +114,7 @@ export function mount(root: HTMLElement) {
   function finish(who: Side) {
     phase = 'over';
     run.stop();
-    const line = who === 'left' ? `You win, ${score.left}–${score.right}.` : `The network wins, ${score.right}–${score.left}.`;
+    const line = watching ? `${NAMES[who]} wins, ${Math.max(score.left, score.right)}–${Math.min(score.left, score.right)}.` : who === 'left' ? `You win, ${score.left}–${score.right}.` : `The network wins, ${score.right}–${score.left}.`;
     show(line, 'Rematch');
     say(status, line, `Longest rally: ${longest} hits.`);
     pauseBtn.disabled = true;
@@ -116,7 +125,8 @@ export function mount(root: HTMLElement) {
       wait -= dt;
       if (wait <= 0) phase = 'running';
       // You can line up while the ball waits.
-      if (keyDir) court.left = clampPaddle(court.left + (keyDir * KEY_SPEED * dt) / 1000);
+      if (watching) leftAction = 1;
+      else if (keyDir) court.left = clampPaddle(court.left + (keyDir * KEY_SPEED * dt) / 1000);
       else if (target !== null) court.left = clampPaddle(target);
     } else if (phase === 'running') {
       acc += dt / 1000;
@@ -147,7 +157,7 @@ export function mount(root: HTMLElement) {
   function begin() {
     if (phase !== 'paused') {
       newMatch();
-      say(status, 'Your serve to return.', `First to ${TARGET}.`);
+      say(status, watching ? 'The network plays itself.' : 'Your serve to return.', `First to ${TARGET}.`);
     }
     phase = 'serving';
     wait = 700;
@@ -167,13 +177,14 @@ export function mount(root: HTMLElement) {
     run.stop();
     phase = 'idle';
     newMatch();
-    action = 1;
+    action = leftAction = 1;
     show('First to seven.', 'Start match');
     pauseBtn.disabled = true;
     pauseBtn.textContent = 'Pause';
     describe();
     readout();
     view.redraw();
+    if (watching) begin();
   }
   function describe() {
     const { generation, returned } = weights[CHECKPOINT[level]];
@@ -223,6 +234,7 @@ export function mount(root: HTMLElement) {
   gameBar(root, {
     onLevel: (l) => (level = l),
     onNew: reset,
+    onWatch: (on) => (watching = on),
   });
   if (actionEls.length !== ACTIONS.length) throw new Error('readout and network disagree');
   startBtn.disabled = false;

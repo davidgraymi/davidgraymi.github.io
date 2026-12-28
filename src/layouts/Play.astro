@@ -26,6 +26,9 @@ const widths: Record<Game['width'], string> = {
   xl: 'max-w-6xl',
 };
 
+// The same words as the button in the game's bar: three games have one side.
+const watchLabel = ['2048', 'lost-signal', 'wordlet'].includes(game.slug) ? 'Watch AI' : 'AI vs AI';
+
 // The keys every game shares. Where letters are guesses (Wordlet), F needs Shift.
 const fullKey = game.typing ? 'Shift+F' : 'F';
 const keys = [
@@ -84,6 +87,7 @@ const keys = [
         <div class="mt-4 space-y-3 text-[0.9375rem] leading-relaxed text-on-surface-variant">
           {game.howTo.map((p) => <p>{p}</p>)}
           <p><strong class="font-semibold text-on-surface">Difficulty.</strong> {game.levels}</p>
+          {game.watch && <p><strong class="font-semibold text-on-surface">{watchLabel}.</strong> {game.watch}</p>}
         </div>
         <dl class="play-keys mt-5 gap-y-2 text-[0.875rem]" aria-label="Keys">
           {

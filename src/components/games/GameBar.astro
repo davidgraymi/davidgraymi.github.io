@@ -1,16 +1,19 @@
 ---
 /**
  * The bar on top of every game: Easy, Medium, Hard on the left, "New game" on
- * the right. Wire it up with `gameBar()` from src/lib/games/bar.ts. Pass a slot
- * to put something else on the right (the daily Wordlet has no new game).
+ * the right. `watch` adds the button that lets the AI play itself. Wire it up
+ * with `gameBar()` from src/lib/games/bar.ts. Pass a slot to put something else
+ * on the right (the daily Wordlet has no new game).
  */
 import { LEVELS, type Level } from '~/lib/games/bar';
 
 interface Props {
   /** The level it starts on. Medium everywhere, unless an article is about the full-strength bot. */
   level?: Level;
+  /** Label of the watch button. Leave it out and there is none. */
+  watch?: string;
 }
-const { level = 'medium' } = Astro.props;
+const { level = 'medium', watch } = Astro.props;
 ---
 
 <div class="g-bar">
@@ -23,5 +26,12 @@ const { level = 'medium' } = Astro.props;
       ))
     }
   </div>
-  <slot><button type="button" class="g-btn g-btn-plain" data-game-new>New game</button></slot>
+  {
+    watch && (
+      <button type="button" class="g-btn g-btn-tonal g-watch" data-game-watch aria-pressed="false" title="Let the AI play itself" disabled>
+        {watch}
+      </button>
+    )
+  }
+  <slot><button type="button" class="g-btn g-btn-plain" data-game-new aria-label="New game">New<span class="g-bar-long">&nbsp;game</span></button></slot>
 </div>

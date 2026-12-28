@@ -17,6 +17,8 @@ const LOOSE = 0.5;
 const HINTS = { depth: 4, endgame: 8, ms: 400 };
 const MIN_THINK_MS = 600;
 const PASS_MS = 1800;
+/** While you watch: time to read what the bot makes of each move before it plays one. */
+const WATCH_MS = 1000;
 
 const name = (c: number) => 'abcdefgh'[c % 8] + ((c >> 3) + 1);
 const signed = (m: number) => (Math.round(m) > 0 ? `+${Math.round(m)}` : Math.round(m) < 0 ? `−${-Math.round(m)}` : '0');
@@ -39,6 +41,7 @@ export function mount(root: HTMLElement) {
   let ready = false;
   let over = false;
   let level: Level = 'medium';
+  let watching = false;
   let request = 0;
   let last = -1;
   let cursor = 19;
@@ -61,6 +64,9 @@ export function mount(root: HTMLElement) {
     worker.postMessage({ type: 'search', id: ++request, board, player, ...opts });
   }
 
+  /** What to call a side at the start of a sentence. */
+  const named = (p: Player) => (watching ? `AI ${p}` : p === YOU ? 'You' : 'The bot');
+
   function say(main: string, dim = '') {
     status.textContent = main;
     const span = document.createElement('span');
@@ -70,7 +76,7 @@ export function mount(root: HTMLElement) {
   }
 
   function render() {
-    const mine = ready && turn === YOU && !over;
+    const mine = ready && (watching || turn === YOU) && !over;
     const can = new Map(mine ? legal.map((m) => [m.cell, m.flips.length]) : []);
     cells.forEach((el, c) => {
       const v = board[c];
@@ -79,7 +85,7 @@ export function mount(root: HTMLElement) {
       el.toggleAttribute('data-legal', can.has(c));
       el.toggleAttribute('data-last', c === last);
       el.tabIndex = c === cursor ? 0 : -1;
-      const what = v ? (v === YOU ? 'yours' : "the bot's") : can.has(c) ? `legal, turns over ${discs(can.get(c)!)}` : 'empty';
+      const what = v ? (watching ? `AI ${v}'s` : v === YOU ? 'yours' : "the bot's") : can.has(c) ? `legal, turns over ${discs(can.get(c)!)}` : 'empty';
       el.setAttribute('aria-label', `${name(c)}, ${what}`);
     });
     const [you, bot] = count(board);
@@ -90,7 +96,7 @@ export function mount(root: HTMLElement) {
 
   /** Mark the discs a move would turn over. */
   function preview(c: number) {
-    const on = new Set(c >= 0 && turn === YOU && !over && ready ? flips(board, c, YOU) : []);
+    const on = new Set(c >= 0 && turn === YOU && !over && ready && !watching ? flips(board, c, YOU) : []);
     cells.forEach((el, i) => {
       el.toggleAttribute('data-flip', on.has(i));
       el.toggleAttribute('data-armed', on.size > 0 && i === c);
@@ -124,22 +130,23 @@ export function mount(root: HTMLElement) {
       }
     }
     turn = other(p);
-    advance(p === YOU ? `You turned over ${m.flips.length}.` : `It took ${name(m.cell)} and turned over ${m.flips.length}.`);
+    advance(watching ? `${named(p)} took ${name(m.cell)} and turned over ${m.flips.length}.` : p === YOU ? `You turned over ${m.flips.length}.` : `It took ${name(m.cell)} and turned over ${m.flips.length}.`);
   }
 
   /** Whose turn is it really? Handles passes and the end of the game. */
   function advance(news: string) {
     legal = moves(board, turn);
     render();
-    if (legal.length) return turn === YOU ? yourTurn(news) : think();
+    if (legal.length) return turn === YOU && !watching ? yourTurn(news) : think(news);
     const stuck = turn;
     turn = other(turn);
     legal = moves(board, turn);
     if (!legal.length) return end();
     render();
-    if (stuck === YOU) {
+    if (watching) think(`${named(stuck)} has no legal move and passes.`);
+    else if (stuck === YOU) {
       say('You have no legal move, so you pass.', 'Every move has to turn something over.');
-      timer = window.setTimeout(think, PASS_MS);
+      timer = window.setTimeout(() => think(), PASS_MS);
     } else yourTurn('The bot has no legal move, so it passes.');
   }
 
@@ -148,12 +155,15 @@ export function mount(root: HTMLElement) {
     if (hints.checked) ask(YOU, HINTS, showHints);
   }
 
-  function think() {
+  function think(news = '') {
     const t0 = performance.now();
-    say('Thinking');
+    if (watching) say(`${named(turn)} to move.`, news);
+    else say('Thinking');
     const [you, bot] = count(board);
-    ask(other(YOU), { ...LEVELS[level], loose: you + bot <= OPENING ? LOOSE : 0 }, (r) => {
-      timer = window.setTimeout(() => place(legal.find((m) => m.cell === r.best)!), Math.max(0, MIN_THINK_MS - (performance.now() - t0)));
+    ask(turn, { ...LEVELS[level], loose: you + bot <= OPENING ? LOOSE : 0 }, (r) => {
+      if (watching) showHints(r);
+      const wait = watching ? WATCH_MS : MIN_THINK_MS - (performance.now() - t0);
+      timer = window.setTimeout(() => place(legal.find((m) => m.cell === r.best)!), Math.max(0, wait));
     });
   }
 
@@ -161,7 +171,7 @@ export function mount(root: HTMLElement) {
     over = true;
     render();
     const [you, bot] = count(board);
-    say(you === bot ? 'A draw.' : you > bot ? 'You win.' : 'The bot wins.', `${Math.max(you, bot)}–${Math.min(you, bot)}. Neither side can move.`);
+    say(you === bot ? 'A draw.' : you > bot ? (watching ? 'AI 1 wins.' : 'You win.') : `${named(other(YOU))} wins.`, `${Math.max(you, bot)}–${Math.min(you, bot)}. Neither side can move.`);
   }
 
   function newGame() {
@@ -176,7 +186,8 @@ export function mount(root: HTMLElement) {
     preview(-1);
     legal = moves(board, turn);
     render();
-    yourTurn('Trap its discs between two of yours.');
+    if (watching) think('The bot plays itself.');
+    else yourTurn('Trap its discs between two of yours.');
   }
 
   cells.forEach((el, c) => {
@@ -187,7 +198,7 @@ export function mount(root: HTMLElement) {
     el.addEventListener('pointerdown', (e) => (touch = e.pointerType !== 'mouse'));
     el.addEventListener('click', (e) => {
       cursor = c;
-      if (!ready || turn !== YOU || over) return;
+      if (!ready || turn !== YOU || over || watching) return;
       const m = legal.find((x) => x.cell === c);
       if (!m) {
         armed = -1;
@@ -218,9 +229,9 @@ export function mount(root: HTMLElement) {
   });
   hints.addEventListener('change', () => {
     if (!hints.checked) clearHints();
-    else if (ready && turn === YOU && !over) ask(YOU, HINTS, showHints);
+    else if (ready && turn === YOU && !over && !watching) ask(YOU, HINTS, showHints);
   });
   arrowsEnter(root, () => cells[cursor]);
-  gameBar(root, { onLevel: (l) => (level = l), onNew: () => ready && newGame() });
+  gameBar(root, { onLevel: (l) => (level = l), onNew: () => ready && newGame(), onWatch: (on) => (watching = on) });
   render();
 }

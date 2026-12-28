@@ -4,8 +4,11 @@ import { gameBar } from '../bar';
 import { flowKey, pageKeys, whenAway } from '../keys';
 import { loop, say, stage } from '../stage';
 import { CELLS, LIVES, W, YOUR_SPEED, advance, give, place, regroup, world, type Dir, type Level } from './engine';
+import { flee } from './runner';
 
 const CAUGHT_MS = 1300;
+/** While you watch: a look at the maze before the runner sets off. */
+const WATCH_READY_MS = 900;
 /** `ready` waits for your first move, so you can read the maze. */
 type Phase = 'idle' | 'ready' | 'running' | 'caught' | 'paused' | 'over';
 
@@ -34,6 +37,9 @@ export function mount(root: HTMLElement) {
   let request = 0;
   let sent: number[] | null = null;
   let shown = -1;
+  let watching = false;
+  /** Seconds since the runner last took a dot. */
+  let waited = 0;
 
   const worker = new Worker(new URL('./worker.ts', import.meta.url), { type: 'module' });
   worker.onmessage = (e) => {
@@ -131,6 +137,13 @@ export function mount(root: HTMLElement) {
     canvas.setAttribute('aria-label', `The maze. ${w.left} dots left, ${lives} ${lives === 1 ? 'life' : 'lives'}, ${w.hunters.length} pursuers.`);
   }
 
+  /** Wait for the first move: yours, or the runner's after a moment. */
+  function hold() {
+    phase = 'ready';
+    wait = WATCH_READY_MS;
+    waited = 0;
+  }
+
   const clock = loop((dt) => {
     if (phase === 'caught') {
       wait -= dt;
@@ -138,13 +151,20 @@ export function mount(root: HTMLElement) {
         regroup(w);
         want = null;
         ask();
-        phase = 'ready';
-        say(status, lives === 1 ? 'Last life.' : `${lives} lives left.`, 'They wait for your first move.');
+        hold();
+        say(status, lives === 1 ? 'Last life.' : `${lives} lives left.`, watching ? '' : 'They wait for your first move.');
       }
+    } else if (phase === 'ready' && watching) {
+      wait -= dt;
+      if (wait <= 0) phase = 'running';
     } else if (phase === 'running') {
       // Small steps, so nobody passes through anybody after a slow frame.
       for (let left = dt / 1000; left > 0 && phase === 'running'; left -= 1 / 120) {
-        const r = advance(w, Math.min(left, 1 / 120), want);
+        const step = Math.min(left, 1 / 120);
+        const before = w.left;
+        if (watching) want = flee(w, waited);
+        const r = advance(w, step, want);
+        waited = w.left < before ? 0 : waited + step;
         ask();
         if (r === 'won') finish(true);
         else if (r === 'caught') caught();
@@ -159,7 +179,7 @@ export function mount(root: HTMLElement) {
     if (!lives) return finish(false);
     phase = 'caught';
     wait = CAUGHT_MS;
-    say(status, 'Caught.', 'Your dots stay collected.');
+    say(status, 'Caught.', watching ? 'Its dots stay collected.' : 'Your dots stay collected.');
   }
   function finish(won: boolean) {
     phase = 'over';
@@ -167,12 +187,12 @@ export function mount(root: HTMLElement) {
     clock.stop();
     show();
     view.redraw();
-    message.textContent = won ? 'You got away' : 'Cornered';
+    message.textContent = won ? (watching ? 'It got away' : 'You got away') : 'Cornered';
     startBtn.textContent = 'Play again';
     veil.hidden = false;
     pauseBtn.disabled = true;
-    if (won) say(status, 'You win.', `Every dot, with ${lives} ${lives === 1 ? 'life' : 'lives'} left.`);
-    else say(status, 'They win.', `${w.left} of ${w.total} dots left.`);
+    if (won) say(status, watching ? 'The runner wins.' : 'You win.', `Every dot, with ${lives} ${lives === 1 ? 'life' : 'lives'} left.`);
+    else say(status, watching ? 'The pursuers win.' : 'They win.', `${w.left} of ${w.total} dots left.`);
   }
 
   function begin() {
@@ -181,13 +201,14 @@ export function mount(root: HTMLElement) {
     want = null;
     sent = null;
     shown = -1;
-    phase = 'ready';
+    hold();
     veil.hidden = true;
     pauseBtn.disabled = false;
     pauseBtn.textContent = 'Pause';
     ask();
     show();
-    say(status, 'Collect every dot.', 'They wait for your first move.');
+    if (watching) say(status, 'One AI runs, another hunts.', 'The runner wants every dot.');
+    else say(status, 'Collect every dot.', 'They wait for your first move.');
     clock.start();
     canvas.scrollIntoView({ block: 'nearest' });
   }
@@ -205,6 +226,7 @@ export function mount(root: HTMLElement) {
     pauseBtn.disabled = true;
     pauseBtn.textContent = 'Pause';
     say(status, 'Swipe, or use the arrow keys.');
+    if (watching) begin();
   }
   function pause() {
     if (phase !== 'running' && phase !== 'ready' && phase !== 'caught') return;
@@ -220,13 +242,13 @@ export function mount(root: HTMLElement) {
     phase = resumeTo;
     veil.hidden = true;
     pauseBtn.textContent = 'Pause';
-    if (phase === 'ready') say(status, 'Ready.', 'They wait for your next move.');
+    if (phase === 'ready' && !watching) say(status, 'Ready.', 'They wait for your next move.');
     clock.start();
   }
   const go = () => (phase === 'paused' ? resume() : phase === 'idle' || phase === 'over' ? begin() : undefined);
 
   function steer(d: Dir) {
-    if (phase !== 'running' && phase !== 'ready') return;
+    if (watching || (phase !== 'running' && phase !== 'ready')) return;
     want = d;
     phase = 'running';
   }
@@ -264,6 +286,7 @@ export function mount(root: HTMLElement) {
   gameBar(root, {
     onLevel: (l) => (level = l),
     onNew: reset,
+    onWatch: (on) => (watching = on),
   });
 
   startBtn.disabled = false;

@@ -10,10 +10,10 @@ const keyRows = ['QWERTYUIOP', 'ASDFGHJKL', 'ZXCVBNM'];
 
 <section class="wordlet g-frame g-frame-solo g-root not-prose mx-auto w-full max-w-lg" style="--g-ratio: 0.833; --g-rail: 27rem" data-wordlet aria-label="Daily Wordlet">
   <div class="g-lead">
-    <GameBar>
+    <GameBar watch="Watch AI">
       <p class="g-eyebrow shrink-0 text-right leading-tight">
-        <span class="g-num block font-semibold text-on-surface" data-wordlet-number></span>
-        <span data-wordlet-date></span>
+        <span class="g-num block font-semibold text-on-surface" data-wordlet-number data-watch-text="Practice"></span>
+        <span class="max-[359px]:hidden" data-wordlet-date data-watch-text="Not today's"></span>
       </p>
     </GameBar>
 
@@ -231,6 +231,8 @@ const keyRows = ['QWERTYUIOP', 'ASDFGHJKL', 'ZXCVBNM'];
     type Saved,
   } from '~/lib/games/wordlet/engine';
 
+  import { nextGuess } from '~/lib/games/wordlet/solver';
+
   // Full class strings so Tailwind sees every one of them.
   const TILE_BASE = 'border-outline-variant bg-surface text-on-surface';
   const TILE_TYPED = 'border-outline bg-surface text-on-surface';
@@ -276,10 +278,12 @@ const keyRows = ['QWERTYUIOP', 'ASDFGHJKL', 'ZXCVBNM'];
     const announce = $<HTMLElement>('[data-wordlet-announce]');
     const result = $<HTMLElement>('[data-wordlet-result]');
     const shareBtn = $<HTMLButtonElement>('[data-wordlet-share]');
+    const watchBtn = $<HTMLButtonElement>('[data-game-watch]');
     const sharePre = $<HTMLElement>('[data-wordlet-share-text]');
 
     const today = dayNumber();
-    const answer = answerFor(today, ANSWERS);
+    const daily = answerFor(today, ANSWERS);
+    let answer = daily;
 
     let saved: Saved;
     try {
@@ -287,7 +291,13 @@ const keyRows = ['QWERTYUIOP', 'ASDFGHJKL', 'ZXCVBNM'];
     } catch {
       saved = parseSaved(null, today);
     }
+    /** The AI plays a practice word on a board of its own. Today's board waits here. */
+    let watching = false;
+    let yours: Saved | null = null;
+    /** Goes up when the board changes hands, so an AI in mid-word stops. */
+    let turn = 0;
     const persist = () => {
+      if (watching) return;
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(saved));
       } catch {
@@ -347,7 +357,7 @@ const keyRows = ['QWERTYUIOP', 'ASDFGHJKL', 'ZXCVBNM'];
     }
 
     /** Flip the tiles in one at a time, colouring each at the midpoint of its flip. */
-    function revealRow(r: number, guess: string, hints: Hint[]): Promise<void> {
+    function revealRow(r: number, guess: string, hints: Hint[], stopped = () => false): Promise<void> {
       if (prefersReducedMotion()) {
         paintRow(r, guess, hints);
         return Promise.resolve();
@@ -356,7 +366,7 @@ const keyRows = ['QWERTYUIOP', 'ASDFGHJKL', 'ZXCVBNM'];
       tiles.forEach((tile, i) => {
         tile.style.animationDelay = `${i * FLIP_STAGGER_MS}ms`;
         tile.classList.add('is-flipping');
-        setTimeout(() => setClasses(tile, TILE[hints[i]]), i * FLIP_STAGGER_MS + FLIP_MS / 2);
+        setTimeout(() => !stopped() && setClasses(tile, TILE[hints[i]]), i * FLIP_STAGGER_MS + FLIP_MS / 2);
       });
       return new Promise((done) =>
         setTimeout(() => {
@@ -364,7 +374,7 @@ const keyRows = ['QWERTYUIOP', 'ASDFGHJKL', 'ZXCVBNM'];
             t.classList.remove('is-flipping');
             t.style.animationDelay = '';
           });
-          paintRow(r, guess, hints);
+          if (!stopped()) paintRow(r, guess, hints);
           done();
         }, (WORD_LENGTH - 1) * FLIP_STAGGER_MS + FLIP_MS),
       );
@@ -441,6 +451,7 @@ const keyRows = ['QWERTYUIOP', 'ASDFGHJKL', 'ZXCVBNM'];
         return;
       }
       busy = true;
+      watchBtn.disabled = true; // the row has to finish turning over first
       bar.lock(true);
       const guess = current;
       const hints = score(guess, answer);
@@ -469,11 +480,11 @@ const keyRows = ['QWERTYUIOP', 'ASDFGHJKL', 'ZXCVBNM'];
       announce.textContent = `${guess}: ${describeRow(guess, hints)}. ${outcome}`.trim();
       showResult();
       if (status !== 'playing') shareBtn.focus({ preventScroll: true });
-      busy = false;
+      busy = watchBtn.disabled = false;
     }
 
     function press(key: string) {
-      if (busy || statusOf(saved.guesses, answer) !== 'playing') return;
+      if (watching || busy || statusOf(saved.guesses, answer) !== 'playing') return;
       const r = saved.guesses.length;
       if (key === 'Enter') {
         void submit();
@@ -496,35 +507,104 @@ const keyRows = ['QWERTYUIOP', 'ASDFGHJKL', 'ZXCVBNM'];
     }
 
     const RULES = {
-      easy: `It starts with ${answer[0]}.`,
-      medium: 'Six guesses, no help.',
-      hard: 'Every hint has to be used.',
+      easy: () => `It starts with ${answer[0]}.`,
+      medium: () => 'Six guesses, no help.',
+      hard: () => 'Every hint has to be used.',
     };
+
+    /** Put the whole board and keyboard up for `saved`. */
+    function paintAll() {
+      rows.forEach((_, r) => {
+        const guess = saved.guesses[r];
+        paintRow(r, guess ?? '', guess ? score(guess, answer) : null);
+      });
+      paintKeys();
+    }
+
+    const pause = (ms: number) => new Promise((done) => setTimeout(done, ms));
+    /** One practice word after another, never today's, until the board changes hands. */
+    async function autoplay() {
+      const mine = ++turn;
+      const stopped = () => mine !== turn;
+      const pool = ANSWERS.filter((w) => w !== daily);
+      while (!stopped()) {
+        answer = pool[Math.floor(Math.random() * pool.length)];
+        saved = { ...saved, guesses: [] };
+        paintAll();
+        say(`A practice word. ${RULES[saved.level]()}`);
+        await pause(900);
+        while (!stopped() && statusOf(saved.guesses, answer) === 'playing') {
+          const r = saved.guesses.length;
+          const { word, left } = nextGuess(ANSWERS, saved.guesses, answer, saved.level);
+          say(left === 1 ? 'Only one word fits.' : `${left} words fit.`);
+          await pause(700);
+          for (let i = 1; i <= WORD_LENGTH && !stopped(); i++) {
+            paintRow(r, word.slice(0, i), null);
+            await pause(110);
+          }
+          if (stopped()) return;
+          await pause(300);
+          if (stopped()) return;
+          saved.guesses.push(word);
+          await revealRow(r, word, score(word, answer), stopped);
+          if (stopped()) return;
+          paintKeys();
+          if (statusOf(saved.guesses, answer) === 'playing') paintRow(r + 1, '', null);
+        }
+        if (stopped()) return;
+        const won = statusOf(saved.guesses, answer) === 'won';
+        say(won ? `Solved in ${saved.guesses.length}. Another word coming up.` : `The word was ${answer}. Another coming up.`);
+        await pause(3500);
+      }
+    }
+
+    /** Hand the board to the AI, or give yours back as you left it. */
+    function watch(on: boolean) {
+      turn++;
+      watching = on;
+      if (on) {
+        // The level you see is the AI's now, and yours stays as it was.
+        yours = saved;
+        saved = { ...saved, guesses: [] };
+        result.hidden = true;
+        bar.lock(false);
+        setKeyboardEnabled(false);
+        void autoplay();
+        return;
+      }
+      saved = yours!;
+      answer = daily;
+      bar.set(saved.level);
+      openToday();
+    }
+
+    function openToday() {
+      // One word a day, so the level is settled by the first guess.
+      bar.lock(saved.guesses.length > 0);
+      paintAll();
+      const status = statusOf(saved.guesses, answer);
+      setKeyboardEnabled(status === 'playing');
+      if (status === 'playing') {
+        paintRow(saved.guesses.length, current, null);
+        say(RULES[saved.level]());
+      } else {
+        say(status === 'won' ? 'Already solved today. Come back tomorrow.' : `The word was ${answer}.`);
+        showResult();
+      }
+    }
+
     const bar = gameBar(root, {
       onLevel: (level) => {
         saved.level = level;
+        if (watching) return void autoplay();
         persist();
         paintRow(0, current, null);
-        say(RULES[level]);
+        say(RULES[level]());
       },
+      onWatch: watch,
     });
     bar.set(saved.level);
-    // One word a day, so the level is settled by the first guess.
-    bar.lock(saved.guesses.length > 0);
-
-    // Restore today's board.
-    saved.guesses.forEach((g, r) => paintRow(r, g, score(g, answer)));
-    paintKeys();
-    const status = statusOf(saved.guesses, answer);
-    setKeyboardEnabled(status === 'playing');
-    if (status === 'playing') {
-      paintRow(saved.guesses.length, '', null);
-      say(RULES[saved.level]);
-    }
-    if (status !== 'playing') {
-      say(status === 'won' ? 'Already solved today. Come back tomorrow.' : `The word was ${answer}.`);
-      showResult();
-    }
+    openToday();
     persist();
 
     root.querySelector('[data-wordlet-keyboard]')!.addEventListener('click', (e) => {

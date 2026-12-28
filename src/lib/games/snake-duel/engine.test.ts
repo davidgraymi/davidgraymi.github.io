@@ -1,15 +1,15 @@
 // Run with: node --test src/lib/games/snake-duel/engine.test.ts
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { N, PARAMS, TARGET, choose, fairFood, features, impulse, newDuel, next, step, winner, type Dir, type Duel } from './engine.ts';
+import { CELLS, N, PARAMS, TARGET, choose, fairFood, features, impulse, newDuel, next, step, winner, type Dir, type Duel } from './engine.ts';
 import weights from './weights.json' with { type: 'json' };
 
 const rng = (seed: number) => () => ((seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) >>> 8) / 2 ** 24;
 const at = (x: number, y: number) => y * N + x;
 const duel = (a: number[], ad: Dir, b: number[], bd: Dir, food = at(0, 0)): Duel => ({
   snakes: [
-    { body: a, dir: ad, alive: true, eaten: 0 },
-    { body: b, dir: bd, alive: true, eaten: 0 },
+    { body: a, dir: ad, alive: true, eaten: 0, seen: new Uint8Array(CELLS) },
+    { body: b, dir: bd, alive: true, eaten: 0, seen: new Uint8Array(CELLS) },
   ],
   food,
   ticks: 0,
@@ -79,6 +79,20 @@ test('the agent beats a greedy player most of the time', () => {
     if (winner(g) === 1) wins++;
   }
   assert.ok(wins >= 45, `won ${wins} of 60`);
+});
+
+test('two copies of the agent always finish a round', () => {
+  for (const think of [choose, impulse]) {
+    const rand = rng(12);
+    for (let i = 0; i < 40; i++) {
+      const g = newDuel();
+      fairFood(g, rand);
+      while (winner(g) === null) {
+        step(g, [think(weights.w, g, 0).dir, think(weights.w, g, 1).dir], rand);
+        assert.ok(g.ticks < 1500, `${think.name} is going in circles in round ${i}`);
+      }
+    }
+  }
 });
 
 test('on Easy it still never picks a move that crashes when another is open', () => {

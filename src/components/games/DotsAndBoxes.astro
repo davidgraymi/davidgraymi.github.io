@@ -20,12 +20,12 @@ const at = (p: { x: number; y: number }) => `--x:${p.x};--y:${p.y}`;
 <section class="db g-root not-prose my-12" data-db aria-label="Dots and boxes against a chain-counting search">
   <div class="db-fit g-frame mx-auto">
     <div class="g-lead">
-      <GameBar />
+      <GameBar watch="AI vs AI" />
 
       <div class="mt-6 px-1">
         <dl class="flex items-baseline justify-between">
-          <div class="flex items-baseline gap-2"><dt class="g-eyebrow">You</dt><dd class="g-stat-value" data-db-count="you">0</dd></div>
-          <div class="flex flex-row-reverse items-baseline gap-2"><dt class="g-eyebrow">Bot</dt><dd class="g-stat-value text-primary" data-db-count="bot">0</dd></div>
+          <div class="flex items-baseline gap-2"><dt class="g-eyebrow" data-watch-text="AI 1">You</dt><dd class="g-stat-value" data-db-count="you">0</dd></div>
+          <div class="flex flex-row-reverse items-baseline gap-2"><dt class="g-eyebrow" data-watch-text="AI 2">Bot</dt><dd class="g-stat-value text-primary" data-db-count="bot">0</dd></div>
         </dl>
         <div class="db-share mt-2" aria-hidden="true"><span data-db-bar="you"></span><span data-db-bar="bot"></span></div>
       </div>

@@ -1,7 +1,7 @@
 // Run with: node --test src/lib/games/cut-off/engine.test.ts
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { CELLS, LEVELS, N, ahead, choose, start, territory, tick, type Dir, type Level, type State } from './engine.ts';
+import { CELLS, LEVELS, N, ahead, choose, start, swap as flip, territory, tick, type Dir, type Level, type State } from './engine.ts';
 
 function rng(seed: number) {
   let a = seed;
@@ -12,7 +12,6 @@ function rng(seed: number) {
     return ((t ^ (t >>> 14)) >>> 0) / 2 ** 32;
   };
 }
-const flip = (s: State): State => ({ wall: s.wall.map((v) => (v ? 3 - v : 0)), head: [s.head[1], s.head[0]], dir: [s.dir[1], s.dir[0]] });
 
 test('walls, lines and head-on meetings all crash', () => {
   const s = start();
@@ -85,4 +84,20 @@ test('each level beats the one below, inside its time limit', () => {
   assert.ok(me.score[0] > me.score[1] * 2);
   assert.ok(hm.score[0] > hm.score[1]);
   assert.ok(Math.max(me.worst, hm.worst) < 80);
+});
+
+test('two bots on rows of their own do not just mirror each other into a crash', () => {
+  const r = rng(6);
+  const ends = { you: 0, bot: 0, both: 0 };
+  for (let i = 0; i < 30; i++) {
+    const row = () => 5 + Math.floor(r() * (N - 10));
+    const s = start(row(), row());
+    for (;;) {
+      const [you, bot] = tick(s, choose(flip(s), LEVELS.easy), choose(s, LEVELS.easy));
+      if (!you && !bot) continue;
+      ends[you && bot ? 'both' : you ? 'bot' : 'you']++;
+      break;
+    }
+  }
+  assert.ok(ends.both <= 15 && ends.you >= 4 && ends.bot >= 4, JSON.stringify(ends));
 });

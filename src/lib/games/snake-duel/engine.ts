@@ -24,6 +24,8 @@ export interface Snake {
   dir: Dir;
   alive: boolean;
   eaten: number;
+  /** How often its head has been on each cell since either snake last ate. */
+  seen: Uint8Array;
   /** Why it died, for the status line. */
   cause?: 'wall' | 'self' | 'other' | 'head-on';
 }
@@ -64,8 +66,8 @@ export function newDuel(): Duel {
   const line = (x: number, y: number, back: number) => Array.from({ length: START_LENGTH }, (_, i) => y * N + x + back * i);
   return {
     snakes: [
-      { body: line(4, row + 2, -1), dir: 0, alive: true, eaten: 0 },
-      { body: line(N - 5, row - 2, 1), dir: 2, alive: true, eaten: 0 },
+      { body: line(4, row + 2, -1), dir: 0, alive: true, eaten: 0, seen: new Uint8Array(CELLS) },
+      { body: line(N - 5, row - 2, 1), dir: 2, alive: true, eaten: 0, seen: new Uint8Array(CELLS) },
     ],
     food: row * N + row, // halfway between you; the game moves it with fairFood
     ticks: 0,
@@ -96,6 +98,8 @@ export function step(g: Duel, turns: [Dir, Dir], rand: Rand | null) {
     if (s.cause) s.alive = false;
     else s.body.unshift(heads[i]);
     if (ate[i] && !s.cause) s.eaten++;
+    if (ate.some(Boolean)) s.seen.fill(0);
+    else if (!s.cause && s.seen[heads[i]] < 255) s.seen[heads[i]]++;
   });
   // No `rand` means the move is only being imagined, and nobody knows where food lands.
   if (ate.some(Boolean)) {
@@ -124,6 +128,7 @@ export const FEATURES = [
   'head-on risk',
   'tail in reach',
   'rival room',
+  'going in circles',
 ] as const;
 
 const INF = 9999;
@@ -193,10 +198,11 @@ export function features(g: Duel, me: 0 | 1, d: Dir): number[] | null {
     risk,
     STEPS[tail].some((n) => n === head || mine[n] < INF) ? 1 : 0,
     Math.min(1, rivalRoom / (b.body.length * 2)),
+    Math.log2(1 + a.seen[head]) / 3, // keeps growing, so no loop is ever worth staying in
   ];
 }
 
-// ---- the value network: 10 inputs, 16 tanh units, one tanh output ----
+// ---- the value network: 11 inputs, 16 tanh units, one tanh output ----
 export const HID = 16;
 export const IN = FEATURES.length;
 export const PARAMS = HID * (IN + 1) + HID + 1;
@@ -215,6 +221,11 @@ export function value(w: ArrayLike<number>, x: number[], h: number[] = new Array
   return Math.tanh(out);
 }
 
+/** What stepping onto a cell it has already been to costs, in training and when it looks ahead. */
+export const REPEAT = 0.2;
+const CIRCLES = FEATURES.indexOf('going in circles');
+export const toll = (x: number[]) => REPEAT * x[CIRCLES];
+
 export interface Choice {
   dir: Dir;
   /** Value of each direction; null for moves that crash. */
@@ -222,7 +233,7 @@ export interface Choice {
 }
 
 const ALL: Dir[] = [0, 1, 2, 3];
-const copy = (g: Duel): Duel => ({ ...g, snakes: g.snakes.map((s) => ({ ...s, body: s.body.slice() })) as [Snake, Snake] });
+const copy = (g: Duel): Duel => ({ ...g, snakes: g.snakes.map((s) => ({ ...s, body: s.body.slice(), seen: s.seen.slice() })) as [Snake, Snake] });
 
 /** The network's own opinion of each move. Training uses this one. */
 export function glance(w: ArrayLike<number>, g: Duel, me: 0 | 1): (number | null)[] {
@@ -241,7 +252,8 @@ export function choose(w: ArrayLike<number>, g: Duel, me: 0 | 1): Choice {
   const replies = ALL.filter((d) => features(g, foe, d));
   if (!replies.length) replies.push(g.snakes[foe].dir);
   const values = ALL.map((d) => {
-    if (!features(g, me, d)) return null;
+    const f = features(g, me, d);
+    if (!f) return null;
     let worst = Infinity;
     let sum = 0;
     for (const r of replies) {
@@ -252,7 +264,7 @@ export function choose(w: ArrayLike<number>, g: Duel, me: 0 | 1): Choice {
       worst = Math.min(worst, v);
       sum += v;
     }
-    return 0.5 * worst + (0.5 * sum) / replies.length;
+    return 0.5 * worst + (0.5 * sum) / replies.length - toll(f);
   });
   return pick(g, me, values);
 }

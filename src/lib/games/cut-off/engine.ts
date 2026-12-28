@@ -28,13 +28,17 @@ const NEXT = Int16Array.from({ length: CELLS * 4 }, (_, i) => {
 export const ahead = (c: number, d: Dir) => NEXT[c * 4 + d];
 const free = (wall: Uint8Array, c: number) => c >= 0 && !wall[c];
 
-export function start(row = N >> 1): State {
-  const head: [number, number] = [row * N + 4, (N - 1 - row) * N + N - 5];
+/** You start on `row` and the bot on `theirs`, which mirrors yours unless you say otherwise. */
+export function start(row = N >> 1, theirs = N - 1 - row): State {
+  const head: [number, number] = [row * N + 4, theirs * N + N - 5];
   const wall = new Uint8Array(CELLS);
   wall[head[0]] = 1;
   wall[head[1]] = 2;
   return { wall, head, dir: [1, 3] };
 }
+
+/** The same board with the sides swapped, so the bot can play yours. */
+export const swap = (s: State): State => ({ wall: s.wall.map((v) => (v ? 3 - v : 0)), head: [s.head[1], s.head[0]], dir: [s.dir[1], s.dir[0]] });
 
 /** Moves both at once. Returns who crashed; meeting in one square crashes both. */
 export function tick(s: State, you: Dir, bot: Dir): [boolean, boolean] {

@@ -6,6 +6,8 @@ import { BOXES, N, chains, completes, edgeAt, empty, horizontal, legal, safe, ta
 
 const LINE_MS = 420;
 const STREAK_MS = 240;
+/** While you watch: a line every so often, so you can see each one. */
+const WATCH_MS = 900;
 /** A chain this long usually decides the game. */
 const LONG = 3;
 const boxes = (n: number) => `${n} ${n === 1 ? 'box' : 'boxes'}`;
@@ -27,6 +29,7 @@ export function mount(root: HTMLElement) {
   let turn: Side = 'you';
   let first: Side = 'bot';
   let level: Level = 'medium';
+  let watching = false;
   let over = false;
   let request = 0;
   let timer = 0;
@@ -47,6 +50,8 @@ export function mount(root: HTMLElement) {
     span.textContent = dim ? ` ${dim}` : '';
     status.append(span);
   }
+  /** What to call a side at the start of a sentence. */
+  const named = (s: Side) => (watching ? (s === 'you' ? 'AI 1' : 'AI 2') : s === 'you' ? 'You' : 'The bot');
   const where = (e: number) => {
     const { x, y } = edgeAt(e);
     return horizontal(e) ? `Horizontal line, row ${y + 1}, column ${x + 1}` : `Vertical line, row ${y + 1}, column ${x + 1}`;
@@ -55,11 +60,11 @@ export function mount(root: HTMLElement) {
   function render() {
     lineEls.forEach((el, e) => {
       const by = el.dataset.by;
-      el.setAttribute('aria-label', `${where(e)}${by ? `, drawn by ${by === 'you' ? 'you' : 'the bot'}` : ''}`);
-      el.setAttribute('aria-disabled', String(!!lines[e] || turn !== 'you' || over));
+      el.setAttribute('aria-label', `${where(e)}${by ? `, drawn by ${watching ? named(by as Side) : by === 'you' ? 'you' : 'the bot'}` : ''}`);
+      el.setAttribute('aria-disabled', String(!!lines[e] || turn !== 'you' || over || watching));
       el.tabIndex = e === cursor ? 0 : -1;
     });
-    root.toggleAttribute('data-mine', turn === 'you' && !over);
+    root.toggleAttribute('data-mine', turn === 'you' && !over && !watching);
     for (const s of ['you', 'bot'] as const) {
       counts[s].textContent = String(score[s]);
       bars[s].style.width = `${(100 * score[s]) / BOXES}%`;
@@ -93,12 +98,13 @@ export function mount(root: HTMLElement) {
     }
     if (!legal(lines).length) return end();
     if (!won.length) {
-      news = side === 'bot' ? (run ? `The bot took ${boxes(run)}, then drew a line.` : 'The bot drew a line.') : '';
+      news = side === 'bot' || watching ? (run ? `${named(side)} took ${boxes(run)}, then drew a line.` : `${named(side)} drew a line.`) : '';
       turn = side === 'you' ? 'bot' : 'you';
       run = 0;
     }
     render();
-    if (turn === 'bot') think(won.length ? STREAK_MS : LINE_MS);
+    if (watching) think(won.length ? STREAK_MS * 2 : WATCH_MS);
+    else if (turn === 'bot') think(won.length ? STREAK_MS : LINE_MS);
     else if (won.length) say(`You took ${boxes(run)}.`, 'Go again.');
     else yourTurn();
   }
@@ -112,7 +118,8 @@ export function mount(root: HTMLElement) {
 
   function think(pause: number) {
     const t0 = performance.now();
-    say(run ? `The bot took ${boxes(run)}.` : 'Thinking', run ? 'It goes again.' : '');
+    if (watching && !run) say(`${named(turn)} to draw.`, news);
+    else say(run ? `${named(turn)} took ${boxes(run)}.` : 'Thinking', run ? 'It goes again.' : '');
     onChoice = (c) => {
       timer = window.setTimeout(() => draw(c.edge), Math.max(0, pause - (performance.now() - t0)));
     };
@@ -123,10 +130,10 @@ export function mount(root: HTMLElement) {
     over = true;
     render();
     const { you, bot } = score;
-    const result = you === bot ? 'A draw.' : you > bot ? 'You win.' : 'The bot wins.';
+    const result = you === bot ? 'A draw.' : you > bot ? (watching ? 'AI 1 wins.' : 'You win.') : `${named('bot')} wins.`;
     if (!gift) return say(result, `${Math.max(you, bot)}–${Math.min(you, bot)}. Nobody opened a long chain.`);
     lineEls[gift.edge].setAttribute('data-gift', '');
-    say(result, `${Math.max(you, bot)}–${Math.min(you, bot)}. ${gift.side === 'you' ? 'You' : 'The bot'} opened the first long chain with line ${gift.number}, ringed. It was worth ${boxes(gift.length)}.`);
+    say(result, `${Math.max(you, bot)}–${Math.min(you, bot)}. ${named(gift.side)} opened the first long chain with line ${gift.number}, ringed. It was worth ${boxes(gift.length)}.`);
   }
 
   function newGame() {
@@ -147,14 +154,15 @@ export function mount(root: HTMLElement) {
     });
     boxEls.forEach((b) => delete b.dataset.owner);
     render();
-    if (turn === 'you') yourTurn();
+    if (watching) think(WATCH_MS);
+    else if (turn === 'you') yourTurn();
     else think(LINE_MS);
   }
 
   lineEls.forEach((el, e) => {
     el.addEventListener('click', () => {
       cursor = e;
-      if (turn === 'you' && !over && !lines[e]) draw(e);
+      if (turn === 'you' && !over && !watching && !lines[e]) draw(e);
     });
     el.addEventListener('keydown', (ev) => {
       const d = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] }[ev.key];
@@ -174,6 +182,6 @@ export function mount(root: HTMLElement) {
   });
   showChains.addEventListener('change', render);
   arrowsEnter(root, () => lineEls[cursor]);
-  gameBar(root, { onLevel: (l) => (level = l), onNew: newGame });
+  gameBar(root, { onLevel: (l) => (level = l), onNew: newGame, onWatch: (on) => (watching = on) });
   newGame();
 }

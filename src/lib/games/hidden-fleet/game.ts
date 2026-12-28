@@ -5,6 +5,8 @@ import { arrowsEnter } from '../keys';
 import { CELLS, N, SUNK, UNKNOWN, aim, fire, randomFleet, ship, type Belief, type Level, type Ship } from './engine';
 
 const BOT_MS = 750;
+/** While you watch: how long the odds stay up before each shot. */
+const WATCH_MS = 900;
 const name = (c: number) => 'abcdefgh'[c % N] + (Math.floor(c / N) + 1);
 type Phase = 'setup' | 'you' | 'bot' | 'over';
 type Side = { fleet: Ship[]; seen: Uint8Array; shots: number };
@@ -24,6 +26,8 @@ export function mount(root: HTMLElement) {
 
   let phase: Phase = 'setup';
   let level: Level = 'medium';
+  /** The bot fires for both sides, and both fleets show. */
+  let watching = false;
   let mine: Side;
   let theirs: Side;
   let cursor = 27;
@@ -42,10 +46,13 @@ export function mount(root: HTMLElement) {
     waiting = null;
   };
   const afloat = (s: Side) => s.fleet.filter((f) => f.some((c) => s.seen[c] !== SUNK));
+  /** The fleet `known` is about: always yours, except while you watch. */
+  let hunted: Side;
   /** Recount from the bot's side: its shots, and the lengths it hasn't sunk. */
-  function recount() {
+  function recount(side = mine) {
     known = null;
-    worker.postMessage({ id: ++request, seen: mine.seen, afloat: afloat(mine).map((f) => f.length) });
+    hunted = side;
+    worker.postMessage({ id: ++request, seen: side.seen, afloat: afloat(side).map((f) => f.length) });
   }
 
   function say(main: string, dim = '') {
@@ -70,14 +77,18 @@ export function mount(root: HTMLElement) {
       el.toggleAttribute('data-last', c === last.you);
       el.tabIndex = c === cursor ? 0 : -1;
       el.setAttribute('aria-label', `${name(c)}${theirs.seen[c] ? `, ${said[theirs.seen[c]]}` : ''}`);
-      el.setAttribute('aria-disabled', String(phase !== 'you' || theirs.seen[c] !== UNKNOWN));
+      el.setAttribute('aria-disabled', String(phase !== 'you' || watching || theirs.seen[c] !== UNKNOWN));
     });
-    const top = known ? Math.max(...known.chance.map((p, c) => (mine.seen[c] === UNKNOWN ? p : 0))) : 0;
+    const top = known ? Math.max(...known.chance.map((p, c) => (hunted.seen[c] === UNKNOWN ? p : 0))) : 0;
+    const heat = (el: HTMLElement, side: Side, c: number) => {
+      const on = odds.checked && phase !== 'setup' && phase !== 'over' && known && top && hunted === side && side.seen[c] === UNKNOWN;
+      el.style.setProperty('--heat', on ? String(Math.round(85 * (known!.chance[c] / top) ** 1.4)) + '%' : '0%');
+    };
+    theirCells.forEach((el, c) => heat(el, theirs, c));
     myCells.forEach((el, c) => {
       el.dataset.seen = said[mine.seen[c]];
       el.toggleAttribute('data-last', c === last.bot);
-      const on = odds.checked && phase !== 'setup' && phase !== 'over' && known && top && mine.seen[c] === UNKNOWN;
-      el.style.setProperty('--heat', on ? String(Math.round(85 * (known!.chance[c] / top) ** 1.4)) + '%' : '0%');
+      heat(el, mine, c);
     });
     mine.fleet.forEach((f, i) => {
       lay(myShips[i], f);
@@ -90,14 +101,14 @@ export function mount(root: HTMLElement) {
     });
     theirs.fleet.forEach((f, i) => {
       const sunk = f.every((c) => theirs.seen[c] === SUNK);
-      const show = sunk || phase === 'over';
+      const show = sunk || phase === 'over' || watching;
       // Nothing about a hidden ship reaches the page until it sinks.
       if (show) lay(theirShips[i], f);
       theirShips[i].hidden = !show;
       theirShips[i].toggleAttribute('data-sunk', sunk);
       pips.bot[i].toggleAttribute('data-sunk', sunk);
     });
-    count.textContent = known && phase !== 'setup' && phase !== 'over' ? `${known.layouts.toLocaleString('en-US')} ${known.layouts === 1 ? 'layout fits' : 'layouts fit'} what it has seen` : '4 ships each, sizes 4, 3, 3 and 2';
+    count.textContent = known && phase !== 'setup' && phase !== 'over' ? `${known.layouts.toLocaleString('en-US')} ${known.layouts === 1 ? 'layout fits' : 'layouts fit'} what ${watching ? `AI ${hunted === theirs ? 1 : 2}` : 'it'} has seen` : '4 ships each, sizes 4, 3, 3 and 2';
   }
 
   // ---- placing ships ----
@@ -166,7 +177,7 @@ export function mount(root: HTMLElement) {
 
   // ---- playing ----
   function shoot(c: number) {
-    if (phase !== 'you' || theirs.seen[c] !== UNKNOWN) return;
+    if (phase !== 'you' || watching || theirs.seen[c] !== UNKNOWN) return;
     const { hit, sunk } = fire(theirs.fleet, theirs.seen, c);
     theirs.shots++;
     last.you = c;
@@ -193,10 +204,32 @@ export function mount(root: HTMLElement) {
     say('Your shot.', sunk ? `It sank your ${sunk.length} at ${name(c)}.` : `It ${hit ? 'hit' : 'missed'} at ${name(c)}, ${Math.round(100 * chance)}% by the count.`);
   }
 
+  /** One side's turn while you watch: count, show the odds, fire. */
+  function watchTurn(who: 'you' | 'bot', news: string) {
+    phase = who;
+    const target = who === 'you' ? theirs : mine;
+    const ai = who === 'you' ? 'AI 1' : 'AI 2';
+    recount(target);
+    render();
+    say(`${ai} to fire.`, news);
+    waiting = () => {
+      timer = window.setTimeout(() => {
+        const c = aim(target.seen, known!, level);
+        const chance = Math.round(100 * known!.chance[c]);
+        const { hit, sunk } = fire(target.fleet, target.seen, c);
+        target.shots++;
+        last[who] = c;
+        if (!afloat(target).length) return end(who);
+        watchTurn(who === 'you' ? 'bot' : 'you', `${ai} ${sunk ? `sank the ${sunk.length}` : hit ? 'hit' : 'missed'} at ${name(c)}, ${chance}% by the count.`);
+      }, WATCH_MS);
+    };
+  }
+
   function end(winner: 'you' | 'bot') {
     phase = 'over';
     render();
-    if (winner === 'you') say('You win.', `You found its fleet in ${theirs.shots} shots.`);
+    if (watching) say(`AI ${winner === 'you' ? 1 : 2} wins.`, `It found the other fleet in ${(winner === 'you' ? theirs : mine).shots} shots.`);
+    else if (winner === 'you') say('You win.', `You found its fleet in ${theirs.shots} shots.`);
     else say('The bot wins.', `It found your fleet in ${mine.shots} shots. Outlined ships got away.`);
   }
 
@@ -208,6 +241,7 @@ export function mount(root: HTMLElement) {
     mine = { fleet: randomFleet(), seen: new Uint8Array(CELLS), shots: 0 };
     theirs = { fleet: randomFleet(), seen: new Uint8Array(CELLS), shots: 0 };
     last = { you: -1, bot: -1 };
+    if (watching) return watchTurn('you', 'Neither side can see the other fleet.');
     recount();
     render();
     setup();
@@ -240,7 +274,7 @@ export function mount(root: HTMLElement) {
   });
   odds.addEventListener('change', render);
   arrowsEnter(root, () => (phase === 'setup' ? $('[data-hf-ship="you"]') : theirCells[cursor]));
-  gameBar(root, { onLevel: (l) => (level = l), onNew: newGame });
+  gameBar(root, { onLevel: (l) => (level = l), onNew: newGame, onWatch: (on) => (watching = on) });
   newGame();
   $<HTMLButtonElement>('[data-hf-start]').disabled = false;
 }

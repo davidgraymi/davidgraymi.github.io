@@ -13,12 +13,12 @@ const cells = Array.from({ length: 64 }, (_, i) => i);
 <section class="rv g-root not-prose my-12" data-rv aria-label="Reversi against a bot with a learned evaluation">
   <div class="rv-fit g-frame mx-auto">
     <div class="g-lead">
-      <GameBar />
+      <GameBar watch="AI vs AI" />
 
       <div class="mt-6 px-1">
         <dl class="flex items-baseline justify-between">
-          <div class="flex items-baseline gap-2"><dt class="g-eyebrow">You</dt><dd class="g-stat-value" data-rv-count="you">2</dd></div>
-          <div class="flex flex-row-reverse items-baseline gap-2"><dt class="g-eyebrow">Bot</dt><dd class="g-stat-value text-primary" data-rv-count="bot">2</dd></div>
+          <div class="flex items-baseline gap-2"><dt class="g-eyebrow" data-watch-text="AI 1">You</dt><dd class="g-stat-value" data-rv-count="you">2</dd></div>
+          <div class="flex flex-row-reverse items-baseline gap-2"><dt class="g-eyebrow" data-watch-text="AI 2">Bot</dt><dd class="g-stat-value text-primary" data-rv-count="bot">2</dd></div>
         </dl>
         <div class="rv-share mt-2" aria-hidden="true"><span data-rv-bar></span></div>
       </div>

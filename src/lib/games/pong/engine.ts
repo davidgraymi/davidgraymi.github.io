@@ -48,8 +48,12 @@ export interface StepResult {
   point?: Side;
 }
 
-/** Advance the ball one tick. Move the paddles before calling. */
-export function step(c: Court): StepResult {
+/**
+ * Advance the ball one tick. Move the paddles before calling. Every hit speeds the
+ * ball up, as far as `limit`. When the network plays itself there is none: it would
+ * never miss at the usual top speed, and the rally would never end.
+ */
+export function step(c: Court, limit = MAX_SPEED): StepResult {
   const px = c.x;
   const py = c.y;
   c.x += c.vx * DT;
@@ -69,7 +73,7 @@ export function step(c: Court): StepResult {
     const y = py + (c.y - py) * t;
     const off = (y - c[side]) / (PADDLE_H / 2 + R);
     if (Math.abs(off) <= 1) {
-      const speed = Math.min(MAX_SPEED, Math.hypot(c.vx, c.vy) * SPEED_UP);
+      const speed = Math.min(limit, Math.hypot(c.vx, c.vy) * SPEED_UP);
       const a = off * MAX_ANGLE;
       c.x = face;
       c.y = y;
@@ -102,6 +106,9 @@ export const observe = (c: Court): number[] => [
   (c.left / H) * 2 - 1,
 ];
 
+/** The court seen from the other end, so the same network can play the left paddle. */
+export const mirror = (c: Court): Court => ({ ...c, x: W - c.x, vx: -c.vx, left: c.right, right: c.left });
+
 /** Raw score for each action. Weights are flat: hidden rows, then output rows, bias last in each. */
 export function forward(w: ArrayLike<number>, input: number[]): number[] {
   const h = new Array<number>(HID);
@@ -122,6 +129,6 @@ export function forward(w: ArrayLike<number>, input: number[]): number[] {
 
 export const argmax = (v: number[]) => v.indexOf(Math.max(...v));
 
-export function moveBot(c: Court, action: number) {
-  c.right = clampPaddle(c.right + (action - 1) * BOT_SPEED * DT);
+export function moveBot(c: Court, action: number, side: Side = 'right') {
+  c[side] = clampPaddle(c[side] + (action - 1) * BOT_SPEED * DT);
 }

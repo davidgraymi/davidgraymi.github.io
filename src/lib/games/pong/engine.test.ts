@@ -1,7 +1,7 @@
 // Run with: node --test src/lib/games/pong/engine.test.ts
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { DECIDE_EVERY, H, PARAMS, R, W, argmax, clampPaddle, forward, moveBot, observe, serve, step } from './engine.ts';
+import { DECIDE_EVERY, H, PARAMS, R, W, argmax, clampPaddle, forward, mirror, moveBot, observe, serve, step } from './engine.ts';
 import weights from './weights.json' with { type: 'json' };
 
 const rng = (seed: number) => () => (((seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) >>> 8) / 2 ** 24);
@@ -51,4 +51,30 @@ test('the ball cannot pass through a paddle at top speed', () => {
     while (!e.hit && !e.point) e = step(c);
     assert.equal(e.hit, 'right');
   }
+});
+
+test('the network can play both paddles, and a rally always ends', () => {
+  const { w } = weights.trained;
+  const rand = rng(4);
+  const won = { left: 0, right: 0 };
+  for (let s = 0; s < 40; s++) {
+    const c = serve(s % 2 ? 'left' : 'right', rand);
+    let left = 1;
+    let right = 1;
+    for (let t = 0; ; t++) {
+      assert.ok(t < 120 * 90, 'endless rally');
+      if (t % DECIDE_EVERY === 0) {
+        right = argmax(forward(w, observe(c)));
+        left = argmax(forward(w, observe(mirror(c))));
+      }
+      moveBot(c, left, 'left');
+      moveBot(c, right);
+      const e = step(c, Infinity);
+      if (e.point) {
+        won[e.point]++;
+        break;
+      }
+    }
+  }
+  assert.ok(Math.min(won.left, won.right) >= 8, JSON.stringify(won));
 });

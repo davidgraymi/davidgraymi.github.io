@@ -11,13 +11,13 @@ import GameBar from './GameBar.astro';
 <section class="ah g-root not-prose my-12" data-ah aria-label="Air hockey against a reinforcement-learning agent">
   <div class="g-frame mx-auto max-w-[25rem]" style="--g-ratio: 0.635">
     <div class="g-lead">
-      <GameBar />
+      <GameBar watch="AI vs AI" />
 
       <!-- What just happened sits between the scores, so the table gets the height. -->
       <div class="ah-score mt-3 grid min-h-11 grid-cols-[1fr_auto_1fr] items-center gap-2">
-        <p class="flex items-baseline gap-2"><span class="g-eyebrow">You</span><span class="g-stat-value" data-ah-score="human">0</span></p>
+        <p class="flex items-baseline gap-2"><span class="g-eyebrow shrink-0" data-watch-text="AI 1">You</span><span class="g-stat-value" data-ah-score="human">0</span></p>
         <p class="ah-status max-w-56 text-center text-[0.875rem] leading-snug font-medium" data-ah-status aria-live="polite"></p>
-        <p class="flex flex-row-reverse items-baseline gap-2"><span class="g-eyebrow">Agent</span><span class="g-stat-value text-primary" data-ah-score="agent">0</span></p>
+        <p class="flex flex-row-reverse items-baseline gap-2"><span class="g-eyebrow shrink-0" data-watch-text="AI 2">Agent</span><span class="g-stat-value text-primary" data-ah-score="agent">0</span></p>
       </div>
     </div>
 
@@ -36,7 +36,7 @@ import GameBar from './GameBar.astro';
       <div class="g-foot mt-3 flex min-h-11 items-center justify-between gap-3">
         <label class="flex min-h-11 cursor-pointer items-center gap-2.5 text-[0.875rem] text-on-surface-variant">
           <input type="checkbox" class="g-switch" data-ah-hint checked />
-          Show its forecast
+          <span data-watch-text="Show AI 2's forecast">Show its forecast</span>
         </label>
         <button type="button" class="g-btn g-btn-tonal g-btn-sm shrink-0" data-ah-pause disabled>Pause</button>
       </div>
