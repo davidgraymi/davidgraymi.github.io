@@ -1,7 +1,7 @@
 // Run with: node --test src/lib/games/snake-duel/engine.test.ts
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { N, PARAMS, TARGET, choose, fairFood, features, impulse, newDuel, next, step, winner, type Dir, type Duel } from './engine.ts';
+import { N, PARAMS, choose, fairFood, features, impulse, newDuel, next, plan, step, winner, type Dir, type Duel } from './engine.ts';
 import weights from './weights.json' with { type: 'json' };
 
 const rng = (seed: number) => () => ((seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) >>> 8) / 2 ** 24;
@@ -13,6 +13,7 @@ const duel = (a: number[], ad: Dir, b: number[], bd: Dir, food = at(0, 0)): Duel
   ],
   food,
   ticks: 0,
+  fed: 0,
 });
 
 test('weights fit the network', () => assert.equal(weights.w.length, PARAMS));
@@ -38,12 +39,13 @@ test('following a tail that is moving away is safe', () => {
   assert.equal(winner(g), null);
 });
 
-test('reversing is ignored; eating grows and scores; the target wins', () => {
+test('reversing is ignored; eating grows and scores, but never ends the round', () => {
   const g = duel([at(5, 5), at(4, 5)], 0, [at(9, 9), at(9, 10)], 3, at(6, 5));
-  g.snakes[0].eaten = TARGET - 1;
+  g.snakes[0].eaten = 11;
   step(g, [2, 3], Math.random);
   assert.equal(g.snakes[0].body.length, 3);
-  assert.equal(winner(g), 0);
+  assert.equal(g.snakes[0].eaten, 12);
+  assert.equal(winner(g), null);
 });
 
 test('the first food moves around but is never nearer to one snake', () => {
@@ -59,12 +61,14 @@ test('the first food moves around but is never nearer to one snake', () => {
   assert.ok(seen.size > 10);
 });
 
-test('the agent beats a greedy player most of the time', () => {
+/** Rounds the agent wins, loses and doesn't (draws, or still going) against a player that only chases food. */
+function versusGreedy(agent: (g: Duel) => Dir, rounds: number) {
   const rand = rng(3);
-  let wins = 0;
-  for (let i = 0; i < 60; i++) {
+  const tally = { won: 0, lost: 0, other: 0 };
+  for (let i = 0; i < rounds; i++) {
     const g = newDuel();
-    while (winner(g) === null && g.ticks < 1200) {
+    fairFood(g, rand);
+    while (winner(g) === null && g.ticks < 3000) {
       const s = g.snakes[0];
       let dir = s.dir;
       let near = Infinity;
@@ -74,11 +78,24 @@ test('the agent beats a greedy player most of the time', () => {
         const far = Math.abs((c % N) - (g.food % N)) + Math.abs(Math.floor(c / N) - Math.floor(g.food / N));
         if (far < near) [near, dir] = [far, d];
       }
-      step(g, [dir, choose(weights.w, g, 1).dir], rand);
+      step(g, [dir, agent(g)], rand);
     }
-    if (winner(g) === 1) wins++;
+    const won = winner(g);
+    tally[won === 1 ? 'won' : won === 0 ? 'lost' : 'other']++;
   }
-  assert.ok(wins >= 45, `won ${wins} of 60`);
+  return tally;
+}
+
+test('Hard beats a greedy player every time', () => {
+  const rand = rng(9);
+  assert.deepEqual(versusGreedy((g) => plan(weights.w, g, 1, rand).dir, 40), { won: 40, lost: 0, other: 0 });
+});
+
+test('Medium beats a greedy player nearly always, Easy only mostly', () => {
+  const medium = versusGreedy((g) => choose(weights.w, g, 1).dir, 100);
+  const easy = versusGreedy((g) => impulse(weights.w, g, 1).dir, 100);
+  assert.ok(medium.won >= 90, `Medium won ${medium.won} of 100`);
+  assert.ok(easy.won >= 50 && easy.won < medium.won, `Easy won ${easy.won} of 100`);
 });
 
 test('on Easy it still never picks a move that crashes when another is open', () => {
