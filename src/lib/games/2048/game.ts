@@ -3,12 +3,12 @@
 import { gameBar, startLevel, type Level } from '../bar';
 import { pageKeys } from '../keys';
 import { load, save } from '../saved';
-import { reducedMotion, say } from '../stage';
+import { say } from '../stage';
 import { DIRS, canMove, slide, spawn, start, type Board, type Choice, type Dir } from './engine';
+import { view } from './tiles';
 
 const SIZE: Record<Level, number> = { easy: 5, medium: 4, hard: 3 };
 const UNDOS = 3;
-const SLIDE_MS = 110;
 /** Milliseconds a move while you watch. */
 const WATCH_MS = 260;
 const fmt = (n: number) => n.toLocaleString('en-US');
@@ -33,66 +33,6 @@ function saved(n: number): Game | null {
   const count = (x: unknown) => Number.isInteger(x) && (x as number) >= 0;
   const ok = g && Array.isArray(g.board) && g.board.length === n * n && g.board.every((v) => count(v) && v < 40) && g.board.some(Boolean) && [g.seed, g.score, g.moves, g.undos, g.top].every(count);
   return ok ? g : null;
-}
-
-/** The board on the page: tiles are elements that slide, then merge. */
-function view(host: HTMLElement) {
-  let tiles = new Map<number, HTMLElement>();
-  let settle: (() => void) | null = null;
-  let timer = 0;
-  let n = 4;
-  const put = (el: HTMLElement, c: number) => {
-    el.style.setProperty('--x', String(c % n));
-    el.style.setProperty('--y', String(Math.floor(c / n)));
-  };
-  const make = (c: number, v: number, how: string) => {
-    const el = document.createElement('span');
-    el.className = 'tz-tile';
-    el.dataset.v = String(Math.min(v, 11));
-    el.dataset.digits = String(String(2 ** v).length);
-    el.textContent = String(2 ** v);
-    if (how) el.dataset.how = how;
-    put(el, c);
-    host.append(el);
-    tiles.set(c, el);
-  };
-  const finish = () => {
-    clearTimeout(timer);
-    settle?.();
-    settle = null;
-  };
-  return {
-    reset(b: Board, how = '') {
-      settle = null;
-      clearTimeout(timer);
-      n = Math.sqrt(b.length);
-      host.replaceChildren();
-      tiles = new Map();
-      b.forEach((v, c) => v && make(c, v, how));
-    },
-    move(steps: { from: number; to: number; merged: boolean }[], after: Board, fresh: number) {
-      finish(); // a quick player can move again before the last slide lands
-      const next = new Map<number, HTMLElement>();
-      const gone: HTMLElement[] = [];
-      const grown: number[] = [];
-      for (const s of steps) {
-        const el = tiles.get(s.from)!;
-        put(el, s.to);
-        if (s.merged) {
-          gone.push(el, next.get(s.to)!);
-          grown.push(s.to);
-        } else next.set(s.to, el);
-      }
-      tiles = next;
-      settle = () => {
-        gone.forEach((el) => el.remove());
-        grown.forEach((c) => make(c, after[c], 'grown'));
-        if (fresh >= 0) make(fresh, after[fresh], 'new');
-      };
-      if (reducedMotion()) finish();
-      else timer = window.setTimeout(finish, SLIDE_MS);
-    },
-  };
 }
 
 export function mount(root: HTMLElement) {

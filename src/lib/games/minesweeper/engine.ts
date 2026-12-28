@@ -23,8 +23,11 @@ export interface Grid {
 
 /** `upright` turns a wide board on its side, for a phone. */
 export function grid(size: Size, upright = false): Grid {
-  let { w, h, mines } = SIZES[size];
-  if (upright && w > h) [w, h] = [h, w];
+  const { w, h, mines } = SIZES[size];
+  return upright && w > h ? board(h, w, mines) : board(w, h, mines);
+}
+
+export function board(w: number, h: number, mines: number): Grid {
   const cells = w * h;
   const within = (reach: number, self: boolean) =>
     Array.from({ length: cells }, (_, c) => {

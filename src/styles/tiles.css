@@ -1,0 +1,89 @@
+/* A 2048 board and its tiles, shared by 2048 and Saboteur. Global, because the
+   tiles are made in script (src/lib/games/2048/tiles.ts). */
+.tz-board {
+  --gap: 2.4%;
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(var(--n, 4), 1fr);
+  gap: var(--gap);
+  aspect-ratio: 1;
+  container-type: inline-size;
+  --ink: var(--md-sys-color-on-surface);
+  --on-ink: var(--md-sys-color-surface);
+}
+.tz-cell {
+  aspect-ratio: 1;
+  border-radius: 14%;
+  background: var(--md-sys-color-surface);
+  box-shadow: inset 0 1px 3px rgb(0 0 0 / 0.16);
+}
+.tz-tiles {
+  position: absolute;
+  inset: 0;
+}
+.tz-tile {
+  --size: calc((100% - (var(--n, 4) - 1) * 2.4cqw) / var(--n, 4));
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: grid;
+  place-items: center;
+  width: var(--size);
+  height: var(--size);
+  border-radius: 14%;
+  translate: calc(var(--x) * (100% + 2.4cqw)) calc(var(--y) * (100% + 2.4cqw));
+  background: color-mix(in srgb, var(--ink) var(--deep), var(--md-sys-color-surface-container-lowest));
+  color: var(--md-sys-color-on-surface);
+  font-size: calc(var(--digits, 0.38) * 100cqw / var(--n, 4));
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+  box-shadow:
+    inset 0 -0.6cqw 1.2cqw rgb(0 0 0 / 0.12),
+    0 1px 2px rgb(0 0 0 / 0.22);
+  transition: translate 110ms ease-in-out;
+}
+.tz-tile[data-digits='3'] { --digits: 0.33; }
+.tz-tile[data-digits='4'] { --digits: 0.265; }
+.tz-tile[data-digits='5'] { --digits: 0.215; }
+.tz-tile[data-digits='6'] { --digits: 0.18; }
+.tz-tile:is([data-digits='7'], [data-digits='8']) { --digits: 0.14; }
+.tz-tile[data-v='1'] { --deep: 7%; }
+.tz-tile[data-v='2'] { --deep: 14%; }
+.tz-tile[data-v='3'] { --deep: 21%; }
+.tz-tile[data-v='4'] { --deep: 29%; }
+.tz-tile[data-v='5'] { --deep: 38%; }
+.tz-tile:is([data-v='6'], [data-v='7'], [data-v='8'], [data-v='9']) {
+  --deep: 80%;
+  color: var(--on-ink);
+}
+.tz-tile[data-v='7'] { --deep: 87%; }
+.tz-tile[data-v='8'] { --deep: 94%; }
+.tz-tile[data-v='9'] { --deep: 100%; }
+/* 1024 turns, and from 2048 on the tiles are the accent color. */
+.tz-tile:is([data-v='10'], [data-v='11']) {
+  --ink: var(--md-sys-color-primary);
+  --deep: 100%;
+  color: var(--md-sys-color-on-primary);
+}
+.tz-tile[data-v='10'] {
+  --deep: 24%;
+  color: var(--md-sys-color-on-surface);
+}
+.tz-tile[data-how='new'] {
+  animation: tz-new 180ms var(--g-ease);
+}
+.tz-tile[data-how='grown'] {
+  animation: tz-grown 200ms var(--g-ease);
+}
+@keyframes tz-new {
+  from {
+    scale: 0.4;
+    opacity: 0;
+  }
+}
+@keyframes tz-grown {
+  40% {
+    scale: 1.1;
+  }
+}

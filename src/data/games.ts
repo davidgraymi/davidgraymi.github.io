@@ -35,6 +35,8 @@ export interface Game {
   width: 'sm' | 'md' | 'lg' | 'xl';
   /** Runs in real time, so P pauses it. */
   pauses?: true;
+  /** Can also be played by two people on one screen. */
+  twoPlayers?: true;
   /** Letters are typed into the game (Wordlet), so full screen is Shift+F. */
   typing?: true;
 }
@@ -118,6 +120,42 @@ export const games: Game[] = [
     opponent: 'The clock',
     group: 'solo',
     width: 'md',
+  },
+  {
+    slug: 'mine-hunt',
+    title: 'Mine hunt',
+    blurb: 'Minesweeper turned around: you want the mines. Take turns on one board against a bot that works out the exact odds, or against a friend.',
+    howTo: [
+      'Take turns picking a square. Find a mine and you score it and go again. Find a number and the turn passes. There are 31 mines, and the first to 16 wins.',
+      'A number says how many mines touch that square, and both sides can read it. So a miss next to the wrong square hands the other side a row of mines.',
+      'Click or tap to pick, or use the arrow keys and Enter. Show the odds writes the chance of a mine, in percent, on every hidden square.',
+      'Turn on Two players to share the screen with someone.',
+    ],
+    levels: 'How the bot picks. Easy reads one number at a time and overlooks things, Medium always takes the likeliest square, and Hard also weighs what a miss would give you.',
+    controls: 'Mouse, touch or keyboard',
+    length: '3–5 min',
+    opponent: 'Exact odds',
+    group: 'model',
+    width: 'md',
+    twoPlayers: true,
+  },
+  {
+    slug: 'saboteur',
+    title: 'Saboteur',
+    blurb: '2048, except the new tiles aren\'t random. Your opponent places every one of them, and then you get to do the same back.',
+    howTo: [
+      'In round one you slide the tiles, as in 2048, and the bot chooses where each new tile goes. The round ends when you are stuck.',
+      'In round two you swap. Tap an empty square to place a tile, a 2 or a 4, and stop the bot from beating your score.',
+      'Slide with a swipe, the arrow keys or WASD. To place with a keyboard, arrow keys move between empty squares, Enter puts the tile down, and 2 and 4 choose it.',
+      'Turn on Two players to share the screen with someone. Player 1 slides first.',
+    ],
+    levels: 'How far the bot looks ahead, on both sides of the game. Easy grabs merges and places tiles half at random. Medium plans for the next move, and Hard for the one after that too.',
+    controls: 'Swipe or arrow keys',
+    length: '4–8 min',
+    opponent: 'Minimax search',
+    group: 'model',
+    width: 'md',
+    twoPlayers: true,
   },
   {
     slug: 'beat-the-bot',
