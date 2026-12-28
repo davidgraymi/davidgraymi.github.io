@@ -1,7 +1,7 @@
 // Run with: node --test src/lib/games/air-hockey/engine.test.ts
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { DECIDE_EVERY, DT, GOAL_W, H, HUMAN_SPEED, MALLET_R, PARAMS, PUCK_R, W, faceOff, forecast, moveAgent, moveToward, observe, policy, step } from './engine.ts';
+import { DECIDE_EVERY, DT, GOAL_W, H, HUMAN_SPEED, MALLET_R, PARAMS, PUCK_R, W, faceOff, flip, forecast, hurry, moveAgent, moveToward, observe, policy, step } from './engine.ts';
 import weights from './weights.json' with { type: 'json' };
 
 const rng = (seed: number) => () => ((seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) >>> 8) / 2 ** 24;
@@ -67,3 +67,35 @@ test('the agent blocks most straight shots', () => {
   }
   assert.ok(saved >= 70, `saved ${saved} of 100`);
 });
+
+test('the network scores against itself at every speed, from both ends, as the puck speeds up', () => {
+  const rand = rng(7);
+  const goals = { human: 0, agent: 0 };
+  for (const speed of [0.8, 1.4, 2]) {
+    let t = faceOff('human', 0.1);
+    let hits = 0;
+    let last = '';
+    for (let i = 0, n = 0; n < 8; i++) {
+      assert.ok(i < 400 / DT, `only ${n} goals at speed ${speed}`);
+      if (i % DECIDE_EVERY === 0) {
+        const [x, y] = policy(weights.w, observe(flip(t)));
+        acts = [policy(weights.w, observe(t)), [-x, -y]];
+      }
+      moveAgent(t, acts[0], speed);
+      moveAgent(t, acts[1], speed, 'human');
+      const { goal, hit } = step(t, Infinity);
+      if (hit && hit !== last) {
+        hurry(t, ++hits);
+        last = hit;
+      }
+      if (!goal) continue;
+      n++;
+      goals[goal]++;
+      hits = 0;
+      last = '';
+      t = faceOff(goal === 'human' ? 'agent' : 'human', (rand() - 0.5) * 0.4);
+    }
+  }
+  assert.ok(Math.min(goals.human, goals.agent) >= 6, JSON.stringify(goals));
+});
+let acts: [number, number][] = [[0, 0], [0, 0]];

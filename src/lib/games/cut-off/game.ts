@@ -3,7 +3,7 @@
 import { gameBar } from '../bar';
 import { flowKey, pageKeys, whenAway } from '../keys';
 import { loop, reducedMotion, say, stage } from '../stage';
-import { LEVELS, N, choose, start, territory, tick, type Dir, type Level } from './engine';
+import { LEVELS, N, choose, start, swap, territory, tick, type Dir, type Level } from './engine';
 
 const TICK_MS = 120;
 const TARGET = 3;
@@ -38,14 +38,19 @@ export function mount(root: HTMLElement) {
   let wait = 0;
   let request = 0;
   let decided: Dir | null = null;
+  let watching = false;
+  /** The bot's choice for your line, when it has both. */
+  let yours: Dir | null = null;
 
   const worker = new Worker(new URL('./worker.ts', import.meta.url), { type: 'module' });
   worker.onmessage = (e) => {
-    if (e.data.id === request) decided = e.data.dir;
+    if (e.data.id !== request) return;
+    decided = e.data.dir;
+    yours = e.data.yours;
   };
   function ask() {
-    decided = null;
-    worker.postMessage({ id: ++request, state, limits: LEVELS[level] });
+    decided = yours = null;
+    worker.postMessage({ id: ++request, state, limits: LEVELS[level], both: watching });
   }
 
   const view = stage(canvas, N, (ctx, c) => {
@@ -116,12 +121,14 @@ export function mount(root: HTMLElement) {
       pips[s].forEach((p, i) => p.toggleAttribute('data-on', i < score[s]));
     }
     bar.style.width = `${(100 * land.you) / Math.max(1, land.you + land.bot)}%`;
-    canvas.setAttribute('aria-label', `The board. You can reach ${land.you} squares first, the bot ${land.bot}.`);
+    canvas.setAttribute('aria-label', `The board. ${watching ? 'AI 1' : 'You'} can reach ${land.you} squares first, ${watching ? 'AI 2' : 'the bot'} ${land.bot}.`);
   }
 
   function setRound() {
-    // Mirrored starts, on a random row each round.
-    state = start(5 + Math.floor(Math.random() * (N - 10)));
+    // Mirrored starts, on a random row each round. Two bots would mirror each other
+    // into the same square, so they each get a row of their own.
+    const row = () => 5 + Math.floor(Math.random() * (N - 10));
+    state = watching ? start(row(), row()) : start(row());
     trails = [[state.head[0]], [state.head[1]]];
     crashed = [false, false];
     turns = [];
@@ -133,10 +140,11 @@ export function mount(root: HTMLElement) {
 
   function step() {
     const queued = turns.shift();
+    const quick = { depth: 1, ms: 3 };
     // Reversing would be a crash into yourself, so it is ignored.
-    const you = queued !== undefined && (queued + 2) % 4 !== state.dir[0] ? queued : state.dir[0];
+    const you = watching ? (yours ?? choose(swap(state), quick)) : queued !== undefined && (queued + 2) % 4 !== state.dir[0] ? queued : state.dir[0];
     // If the worker is late, take a quick look here instead.
-    const bot = decided ?? choose(state, { depth: 1, ms: 3 });
+    const bot = decided ?? choose(state, quick);
     crashed = tick(state, you, bot);
     if (!crashed[0]) trails[0].push(state.head[0]);
     if (!crashed[1]) trails[1].push(state.head[1]);
@@ -158,16 +166,18 @@ export function mount(root: HTMLElement) {
       clock.stop();
       view.redraw();
       const won = score.you > score.bot;
-      message.textContent = won ? 'You win the match' : 'The bot wins the match';
+      const who = watching ? (won ? 'AI 1 wins' : 'AI 2 wins') : won ? 'You win' : 'The bot wins';
+      message.textContent = `${who} the match`;
       startBtn.textContent = 'Play again';
       veil.hidden = false;
       pauseBtn.disabled = true;
-      say(status, won ? 'You win.' : 'The bot wins.', `${Math.max(score.you, score.bot)}–${Math.min(score.you, score.bot)} in ${round} rounds.`);
+      say(status, `${who}.`, `${Math.max(score.you, score.bot)}–${Math.min(score.you, score.bot)} in ${round} rounds.`);
       return;
     }
     phase = 'between';
     wait = NEXT_ROUND_MS;
     if (you && bot) say(status, 'Both crashed.', 'Nobody scores.');
+    else if (watching) say(status, `AI ${you ? 1 : 2} crashed.`, `AI ${you ? 2 : 1} takes the round.`);
     else say(status, you ? 'You crashed.' : 'The bot crashed.', you ? 'The bot takes the round.' : 'You take the round.');
   }
 
@@ -199,7 +209,7 @@ export function mount(root: HTMLElement) {
     veil.hidden = true;
     pauseBtn.disabled = false;
     pauseBtn.textContent = 'Pause';
-    say(status, 'Round 1.', 'You start on the left.');
+    say(status, 'Round 1.', watching ? 'AI 1 starts on the left.' : 'You start on the left.');
     clock.start();
     canvas.scrollIntoView({ block: 'nearest' });
   }
@@ -216,6 +226,7 @@ export function mount(root: HTMLElement) {
     pauseBtn.disabled = true;
     pauseBtn.textContent = 'Pause';
     say(status, 'Swipe, or use the arrow keys.');
+    if (watching) begin();
   }
   function pause() {
     if (phase !== 'running' && phase !== 'between') return;
@@ -237,7 +248,7 @@ export function mount(root: HTMLElement) {
   const go = () => (phase === 'paused' ? resume() : phase === 'idle' || phase === 'over' ? begin() : undefined);
 
   function steer(d: Dir) {
-    if (phase !== 'running') return;
+    if (watching || phase !== 'running') return;
     const last = turns.length ? turns[turns.length - 1] : state.dir[0];
     if (d === last || (d + 2) % 4 === last || turns.length > 1) return;
     turns.push(d);
@@ -273,7 +284,7 @@ export function mount(root: HTMLElement) {
   whenAway(pause);
   new IntersectionObserver((es) => es.some((e) => !e.isIntersecting) && pause()).observe(canvas);
   overlay.addEventListener('change', () => view.redraw());
-  gameBar(root, { onLevel: (l) => (level = l), onNew: reset });
+  gameBar(root, { onLevel: (l) => (level = l), onNew: reset, onWatch: (on) => (watching = on) });
 
   startBtn.disabled = false;
   reset();

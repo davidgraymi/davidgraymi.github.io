@@ -19,13 +19,13 @@ const inEngineOrder = [...dirs].sort((a, b) => a.d - b.d);
 <section class="sd g-root not-prose my-12" data-sd aria-label="Snake duel against a reinforcement-learning agent">
   <div class="sd-fit g-frame mx-auto">
     <div class="g-lead">
-      <GameBar />
+      <GameBar watch="AI vs AI" />
 
       <div class="sd-score mt-3 flex items-end justify-between gap-4">
         <dl class="g-stats grow">
-          <div class="flex flex-col-reverse"><dt class="g-stat-label">You</dt><dd class="g-stat-value" data-sd-stat="you">0</dd></div>
+          <div class="flex flex-col-reverse"><dt class="g-stat-label" data-watch-text="AI 1">You</dt><dd class="g-stat-value" data-sd-stat="you">0</dd></div>
           <div class="flex flex-col-reverse"><dt class="g-stat-label">Rounds</dt><dd class="g-stat-value" data-sd-stat="rounds">0–0</dd></div>
-          <div class="flex flex-col-reverse"><dt class="g-stat-label">Agent</dt><dd class="g-stat-value text-primary" data-sd-stat="bot">0</dd></div>
+          <div class="flex flex-col-reverse"><dt class="g-stat-label" data-watch-text="AI 2">Agent</dt><dd class="g-stat-value text-primary" data-sd-stat="bot">0</dd></div>
         </dl>
         <!-- The agent's estimate of winning, for each way it could go next. -->
         <div class="sd-bars" aria-hidden="true">

@@ -154,7 +154,7 @@ The games are the one place that leaves Workbench on purpose. They should feel l
 | `.g-veil` | Frosted glass (`saturate(180%) blur(20px)`) | Start, pause and game-over overlays |
 | `.g-btn` (+ `-tonal`, `-plain`, `-sm`, `-block`) | 44px pill that presses down to 96% | One filled button per state; the others tonal or plain |
 | `.g-seg` > `.g-seg-btn` | Segmented control; the pressed segment lifts on a white pill | Any either/or choice. Works with `aria-pressed` or `.active` |
-| `.g-bar` (`GameBar.astro`) | Easy / Medium / Hard on the left, New game on the right | The top of every game |
+| `.g-bar` (`GameBar.astro`) | Easy / Medium / Hard on the left, AI vs AI and New game on the right | The top of every game |
 | `.g-icon-btn`, `.g-key` | Round toolbar button; keycap for on-screen pads | |
 | `.g-range`, `.g-switch` | iOS slider and switch | Set `--g-range-pct` for the WebKit fill |
 | `.g-stats` > `.g-stat-value` / `.g-stat-label` | Big tabular number over a small label | Scores, clocks, solver stats |
@@ -165,6 +165,7 @@ Rules: no mono labels or ruled grids inside a game; mono only on genuine data vi
 ### Same controls everywhere
 
 - Every game starts on Medium, and changing the level always starts a new game. In solo games the level can be the size of the board (Minesweeper, 2048). 2048 has no end, so it keeps one unfinished game per size instead of dropping yours. The daily Wordlet locks its level after the first guess and has no New game.
+- Every game but Rock paper scissors and Beat the bot can play itself. AI vs AI (Watch AI where there is only one side) starts a new game that needs no input, at the level that is set; press it again to get your side back. The sides are AI 1 and AI 2: put the name in `data-watch-text` and `gameBar()` swaps it. `data-play-only` hides what only a player needs. Watching never saves a score or touches an unfinished game. Two copies of one bot can stalemate, so simulate a few hundred games. If they do, fix it in the physics (a ball that keeps speeding up) or in training (a cost for repeating itself), not by making them play worse.
 - The player's keys are the same in every game, and the How to play sheet lists them: `F` full screen, `?` how to play (again to close), `N` new game, `P` pause. Don't reuse them inside a game. One exception: in Wordlet letters are guesses, so full screen is `Shift+F` (`typing: true` in `data/games.ts`).
 - A game two people can share has a **Two players** switch under the board (`twoPlayers: true` in `data/games.ts`). It starts a new game and locks the level, and the second player gets the bot's color.
 - Opening How to play pauses a real-time game. Register its pause with `whenAway()` from `lib/games/keys.ts`.

@@ -5,11 +5,13 @@
 import { gameBar, startLevel, type Level } from '../bar';
 import { arrowsEnter } from '../keys';
 import { load, save } from '../saved';
-import { say } from '../stage';
+import { reducedMotion, say } from '../stage';
 import { HIDDEN, blank, deal, deduce, grid, left, name, open, type Deal, type Step } from './engine';
 
 /** Milliseconds the bot takes for each square it opens. */
 const PACE: Record<Level, number> = { easy: 4000, medium: 2500, hard: 1300 };
+/** The same while you watch, quick enough to see a whole race. */
+const WATCH_PACE: Record<Level, number> = { easy: 1200, medium: 700, hard: 400 };
 /** Comparing two numbers, or trying every layout, takes it longer. */
 const HARDER = [0, 1, 1.4, 2];
 const THINKS = ['', 'reading one number', 'comparing two numbers', 'trying every layout'];
@@ -45,6 +47,10 @@ export function mount(root: HTMLElement) {
   let its = { seen: blank(g), known: new Uint8Array(g.cells), queue: [] as number[], step: null as Step | null };
   let total = left(g, seen);
   let racing = false;
+  /** A second bot plays your board. It gets no more help than the first. */
+  let watching = false;
+  let auto = { queue: [] as number[], step: null as Step | null };
+  let autoTimer = 0;
   let phase: 'ready' | 'running' | 'over' = 'ready';
   let cursor = 0;
   let began = 0;
@@ -97,8 +103,36 @@ export function mount(root: HTMLElement) {
     if (!racing) return say(status, `${squares(total)} to go.`, 'It can all be solved without guessing.');
     its = { seen: seen.slice(), known: new Uint8Array(g.cells), queue: [], step: null };
     progress();
-    say(status, 'The race is on.', 'The bot starts from the same opening.');
+    if (watching) {
+      say(status, 'The race is on.', 'AI 1 has this board. AI 2 has a copy you can\'t see.');
+      autoTurn();
+    } else say(status, 'The race is on.', 'The bot starts from the same opening.');
     botTurn();
+  }
+
+  const paceOf = (s: Step) => (watching ? WATCH_PACE : PACE)[level] * HARDER[s.tier] * (0.75 + Math.random() * 0.5);
+
+  /** The bot on your board: ring the numbers it is reading, flag what it proves, open the rest. */
+  function autoTurn() {
+    while (!auto.queue.length) {
+      const s = deduce(g, seen, flags)!;
+      s.mines.forEach((c) => (flags[c] = 1));
+      auto = { queue: s.safe.filter((c) => seen[c] === HIDDEN), step: s };
+    }
+    clearHint();
+    render();
+    auto.step!.from.forEach((c) => (cells[c].dataset.hint = 'from'));
+    const c = auto.queue.shift()!;
+    // Follow it on a board larger than its window, without moving the page.
+    const { offsetLeft: x, offsetTop: y, offsetWidth: w } = cells[c];
+    if (scroller.scrollWidth > scroller.clientWidth || scroller.scrollHeight > scroller.clientHeight)
+      scroller.scrollTo({ left: x + w / 2 - scroller.clientWidth / 2, top: y + w / 2 - scroller.clientHeight / 2, behavior: reducedMotion() ? 'auto' : 'smooth' });
+    autoTimer = window.setTimeout(() => {
+      open(g, board!.mines, seen, c).forEach((o) => (flags[o] = 0));
+      auto.queue = auto.queue.filter((q) => seen[q] === HIDDEN);
+      if (left(g, seen) === 0) return finish();
+      autoTurn();
+    }, paceOf(auto.step!));
   }
 
   function botTurn() {
@@ -108,19 +142,19 @@ export function mount(root: HTMLElement) {
       its.queue = s.safe.filter((c) => its.seen[c] === HIDDEN);
       its.step = s;
     }
-    const wait = PACE[level] * HARDER[its.step!.tier] * (0.75 + Math.random() * 0.5);
     botTimer = window.setTimeout(() => {
       open(g, board!.mines, its.seen, its.queue.shift()!);
       its.queue = its.queue.filter((c) => its.seen[c] === HIDDEN);
       progress();
       if (left(g, its.seen) === 0) return botDone();
       botTurn();
-    }, wait);
+    }, paceOf(its.step!));
   }
 
   /** The bot wins the race, but your board stays open until you finish it. */
   function botDone() {
     botMs = performance.now() - began;
+    if (watching) return finish();
     say(status, `The bot wins in ${clock(botMs)}.`, `You have ${squares(left(g, seen))} left. Keep going and finish your board.`);
   }
 
@@ -128,12 +162,14 @@ export function mount(root: HTMLElement) {
   function finish(boom = false) {
     const ms = performance.now() - began;
     clearTimeout(botTimer);
+    clearTimeout(autoTimer);
     clearInterval(clockTimer);
     phase = 'over';
     clearHint();
     render();
     timeEl.textContent = clock(ms);
     hintBtn.disabled = true;
+    if (watching) return say(status, `AI ${botMs ? 2 : 1} wins in ${clock(ms)}.`, `AI ${botMs ? 1 : 2} had ${squares(left(g, botMs ? seen : its.seen))} left.`);
     if (boom && !racing) say(status, 'That was a mine.', `You had ${squares(left(g, seen))} left.`);
     else if (boom) say(status, 'That was a mine.', botMs ? `The bot had already won in ${clock(botMs)}.` : 'The bot wins. It never opens a square it can\'t prove.');
     else if (botMs) say(status, `You cleared it in ${clock(ms)}.`, `The bot won in ${clock(botMs)}.`);
@@ -144,7 +180,7 @@ export function mount(root: HTMLElement) {
   }
 
   function dig(c: number) {
-    if (phase === 'over') return;
+    if (phase === 'over' || watching) return;
     if (phase === 'ready') return begin(c);
     // On a number with all its flags placed, open the rest around it.
     const around = g.around[c].filter((d) => seen[d] === HIDDEN && !flags[d]);
@@ -161,7 +197,7 @@ export function mount(root: HTMLElement) {
     render();
   }
   function flag(c: number) {
-    if (phase === 'over' || seen[c] !== HIDDEN) return;
+    if (phase === 'over' || watching || seen[c] !== HIDDEN) return;
     if (phase === 'ready') return say(status, 'Open a square first.', 'The first one is never a mine.');
     clearHint();
     flags[c] ^= 1;
@@ -212,17 +248,19 @@ export function mount(root: HTMLElement) {
 
   function newGame() {
     clearTimeout(botTimer);
+    clearTimeout(autoTimer);
     clearInterval(clockTimer);
     layOut();
     board = null;
     seen = blank(g);
     flags = new Uint8Array(g.cells);
     its = { seen: blank(g), known: new Uint8Array(g.cells), queue: [], step: null };
+    auto = { queue: [], step: null };
     total = left(g, seen);
     phase = 'ready';
     boomAt = -1;
     botMs = 0;
-    racing = raceMode.checked;
+    racing = watching || raceMode.checked;
     barsEl.hidden = !racing;
     $('[data-ms-solo]').hidden = racing;
     $('[data-ms-duel]').hidden = !racing;
@@ -233,6 +271,7 @@ export function mount(root: HTMLElement) {
     clearHint();
     render();
     scroller.scrollTo((scroller.scrollWidth - scroller.clientWidth) / 2, (scroller.scrollHeight - scroller.clientHeight) / 2);
+    if (watching) return begin(cursor);
     say(status, 'Open any square.', racing ? 'The first is never a mine, and the bot starts when you do.' : 'The first one is never a mine.');
   }
 
@@ -295,6 +334,6 @@ export function mount(root: HTMLElement) {
   raceMode.addEventListener('change', newGame);
   hintBtn.addEventListener('click', hint);
   arrowsEnter(root, () => cells[cursor]);
-  gameBar(root, { onLevel: (l) => (level = l), onNew: newGame });
+  gameBar(root, { onLevel: (l) => (level = l), onNew: newGame, onWatch: (on) => (watching = on) });
   newGame();
 }

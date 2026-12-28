@@ -3,15 +3,15 @@
 // possible. On Medium and Hard it first tries to fool you with blue.
 import GameBar from './GameBar.astro';
 const stats = [
-  ['last', 'Last'],
-  ['best', 'Best'],
-  ['avg', 'Avg of 5'],
+  ['last', 'Last', 'AI 1'],
+  ['best', 'Best', 'Fastest'],
+  ['avg', 'Avg of 5', 'AI 2'],
 ] as const;
 ---
 
 <div class="g-frame g-root" style="--g-ratio: 1.2" data-reaction>
   <div class="g-lead">
-    <GameBar />
+    <GameBar watch="AI vs AI" />
   </div>
   <div
     role="button"
@@ -29,9 +29,9 @@ const stats = [
   </div>
   <dl class="rx-stats g-tail g-stats mt-6">
     {
-      stats.map(([key, label]) => (
+      stats.map(([key, label, watch]) => (
         <div class="flex flex-col-reverse">
-          <dt class="g-stat-label">{label}</dt>
+          <dt class="g-stat-label" data-watch-text={watch}>{label}</dt>
           <dd data-stat={key} class="g-stat-value">
             –
           </dd>
@@ -90,6 +90,7 @@ const stats = [
 <script>
   import { gameBar, type Level } from '~/lib/games/bar';
   import { gameKeys } from '~/lib/games/keys';
+  import { Rival, type Seen } from '~/lib/games/reaction/rival';
 
   type State = 'idle' | 'waiting' | 'decoy' | 'lit' | 'result' | 'early';
   /** Most blue flashes before the amber one, and how long each stays up. */
@@ -98,6 +99,9 @@ const stats = [
     medium: { most: 1, ms: 700 },
     hard: { most: 3, ms: 450 },
   };
+  /** Watching: first to this many rounds, with a moment to read each result. */
+  const TARGET = 5;
+  const READ_MS = 1700;
   // Easy is the plain test, so it keeps the best time people already have.
   const BEST_KEY: Record<Level, string> = { easy: 'reaction-best-ms', medium: 'reaction-best-ms:medium', hard: 'reaction-best-ms:hard' };
 
@@ -114,6 +118,13 @@ const stats = [
     let level: Level = 'medium';
     let recent: number[] = [];
     let best = 0;
+    /** Two AIs race for the press. Nothing they do touches your times. */
+    let watching = false;
+    const rivals = [new Rival(), new Rival()];
+    let wins = [0, 0];
+    let fastest = 0;
+    let raf = 0;
+    let last = 0;
 
     const show = (next: State, heading: string, sub: string, announce = heading) => {
       state = next;
@@ -123,7 +134,43 @@ const stats = [
       status.textContent = announce;
     };
 
+    const duelStats = () => {
+      $('[data-stat="last"]').textContent = String(wins[0]);
+      $('[data-stat="avg"]').textContent = String(wins[1]);
+      $('[data-stat="best"]').textContent = fastest ? `${fastest} ms` : '–';
+    };
+    const nextRound = () => {
+      rivals.forEach((r) => r.reset());
+      go();
+      last = performance.now();
+      raf = requestAnimationFrame(look);
+    };
+    /** Each frame, both look at what the panel has shown since the last one. */
+    const look = (now: number) => {
+      const ms = Math.max(0, now - last);
+      last = now;
+      const seen: Seen = state === 'lit' ? 'amber' : state === 'decoy' ? 'blue' : 'nothing';
+      const since = now - litAt;
+      const looked = state === 'lit' ? Math.min(ms, Math.max(0, since)) : ms;
+      const pressed = rivals.map((r) => r.watch(seen, looked));
+      if (pressed.every((p) => p === null)) return void (raf = requestAnimationFrame(look));
+      clearTimeout(timer);
+      const who = (pressed[0] ?? Infinity) <= (pressed[1] ?? Infinity) ? 0 : 1;
+      const lit = state === 'lit';
+      const winner = lit ? who : 1 - who;
+      wins[winner]++;
+      const time = lit ? Math.max(1, Math.round(since - looked + pressed[who]!)) : 0;
+      if (lit && (!fastest || time < fastest)) fastest = time;
+      duelStats();
+      const over = wins[winner] === TARGET;
+      const sub = lit ? `AI ${who + 1} pressed first.` : `AI ${who + 1} pressed ${state === 'decoy' ? 'at blue' : 'too soon'}. Point to AI ${winner + 1}.`;
+      if (over) return show(lit ? 'result' : 'early', `AI ${winner + 1} wins`, `${sub} ${TARGET}–${wins[1 - winner]}.`);
+      show(lit ? 'result' : 'early', lit ? `${time} ms` : state === 'decoy' ? 'That was blue' : 'Too soon', sub);
+      timer = window.setTimeout(nextRound, READ_MS);
+    };
+
     const respond = () => {
+      if (watching) return;
       if (state === 'waiting' || state === 'decoy') {
         clearTimeout(timer);
         if (state === 'decoy') show('early', 'That was blue', 'Only amber counts. Press to try again.');
@@ -145,14 +192,13 @@ const stats = [
         $('[data-stat="best"]').textContent = `${best} ms`;
         $('[data-stat="avg"]').textContent = `${avg} ms`;
         show('result', `${ms} ms`, 'Press to go again.', `${ms} milliseconds. Best ${best}, average ${avg}.`);
-      } else {
-        wait(Math.floor(Math.random() * (DECOYS[level].most + 1)), 1500 + Math.random() * 2500);
-      }
+      } else go();
     };
+    const go = () => wait(Math.floor(Math.random() * (DECOYS[level].most + 1)), 1500 + Math.random() * 2500);
 
     /** Hold for a while, then light up: blue while any decoys are left, amber after that. */
     const wait = (decoys: number, ms: number) => {
-      show('waiting', 'Wait for amber…', 'Don’t jump the gun.');
+      show('waiting', 'Wait for amber…', watching ? 'First to press takes the round.' : 'Don’t jump the gun.');
       timer = window.setTimeout(() => {
         if (decoys) {
           show('decoy', 'Blue', 'Not this one.');
@@ -167,7 +213,16 @@ const stats = [
     /** Back to the start screen, with this level's best. */
     const reset = () => {
       clearTimeout(timer);
+      cancelAnimationFrame(raf);
       recent = [];
+      if (watching) {
+        wins = [0, 0];
+        fastest = 0;
+        duelStats();
+        show('idle', 'Get set', `First to ${TARGET}. Pressing at blue gives the round away.`);
+        timer = window.setTimeout(nextRound, READ_MS);
+        return;
+      }
       try {
         best = Number(localStorage.getItem(BEST_KEY[level])) || 0;
       } catch {
@@ -183,13 +238,14 @@ const stats = [
       if (e.button === 0) respond();
     });
     gameKeys(root, (e) => {
-      if (e.key !== ' ' && e.key !== 'Enter') return false;
+      if (watching || (e.key !== ' ' && e.key !== 'Enter')) return false;
       if (!e.repeat) respond();
       return true;
     });
     gameBar(root, {
       onLevel: (l) => (level = l),
       onNew: reset,
+      onWatch: (on) => (watching = on),
     });
     reset();
   });

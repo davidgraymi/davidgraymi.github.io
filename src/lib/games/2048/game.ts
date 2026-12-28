@@ -9,6 +9,8 @@ import { view } from './tiles';
 
 const SIZE: Record<Level, number> = { easy: 5, medium: 4, hard: 3 };
 const UNDOS = 3;
+/** Milliseconds a move while you watch. */
+const WATCH_MS = 260;
 const fmt = (n: number) => n.toLocaleString('en-US');
 /** Three of these share a row, so millions are shortened. */
 const short = (n: number) => (n < 1e6 ? fmt(n) : `${(n / 1e6).toFixed(2)}M`);
@@ -52,6 +54,10 @@ export function mount(root: HTMLElement) {
   let past: Game[] = [];
   let best = 0;
   let request = 0;
+  /** The search plays. Its game is never saved, and yours waits in storage. */
+  let watching = false;
+  let asked = 0;
+  let timer = 0;
 
   const worker = new Worker(new URL('./worker.ts', import.meta.url), { type: 'module' });
   worker.onmessage = (e) => {
@@ -62,11 +68,20 @@ export function mount(root: HTMLElement) {
       el.style.setProperty('--rate', String(c.rate[d] ?? 0));
       el.toggleAttribute('data-best', d === c.dir);
     });
+    if (watching) {
+      timer = window.setTimeout(() => {
+        move(c.dir);
+        if (!stuck()) ask();
+      }, Math.max(0, WATCH_MS - (performance.now() - asked)));
+      return;
+    }
     const close = c.rate.some((r, d) => d !== c.dir && r !== null && r > 0.8);
     say(status, `Try ${DIRS[c.dir]}.`, close ? 'Another way is nearly as good.' : 'It keeps the most room for what comes next.');
   };
   const clearHint = () => {
     request++;
+    // While watching, the next answer is a moment away: let the bars move to it.
+    if (watching && !stuck()) return;
     rates.forEach((el) => {
       el.style.setProperty('--rate', '0');
       el.removeAttribute('data-best');
@@ -79,7 +94,7 @@ export function mount(root: HTMLElement) {
 
   function show() {
     scoreEl.textContent = short(game.score);
-    bestEl.textContent = short(Math.max(best, game.score));
+    bestEl.textContent = short(watching ? best : Math.max(best, game.score));
     movesEl.textContent = fmt(game.moves);
     undoBtn.textContent = returning() ? 'Undo' : `Undo (${game.undos})`;
     undoBtn.disabled = !past.length || (!returning() && !game.undos);
@@ -88,12 +103,14 @@ export function mount(root: HTMLElement) {
     boardEl.setAttribute('aria-label', `Your board. Highest tile ${2 ** Math.max(...game.board)}. ${rows.join('; ')}`);
   }
   function keep() {
+    if (watching) return;
     save(boardKey(n), game);
     if (game.score > best) save(bestKey(n), (best = game.score));
   }
 
   function over() {
     const top = fmt(2 ** Math.max(...game.board));
+    if (watching) return say(status, `No moves left. It got to ${top}.`, `${fmt(game.score)} points in ${fmt(game.moves)} moves.`);
     say(status, `No moves left. You got to ${top}.`, game.undos && past.length ? 'Undo, or start a new game.' : 'Start a new game when you like.');
   }
 
@@ -115,7 +132,7 @@ export function mount(root: HTMLElement) {
     if (stuck()) over();
     // Only for a new highest tile, so a screen reader isn't read every move.
     else if (first && top >= 7) say(status, `${fmt(2 ** top)}.`, top === 11 ? 'The original stopped here. This one keeps going.' : `Next is ${fmt(2 ** (top + 1))}.`);
-    else if (!/^([\d,]+\.|Keep)/.test(status.textContent ?? '')) say(status, 'Keep going.', 'The game ends only when nothing can move.');
+    else if (!watching && !/^([\d,]+\.|Keep)/.test(status.textContent ?? '')) say(status, 'Keep going.', 'The game ends only when nothing can move.');
   }
 
   function undo() {
@@ -134,13 +151,17 @@ export function mount(root: HTMLElement) {
   }
 
   function hint() {
-    if (hintBtn.disabled) return;
+    if (!hintBtn.disabled) ask();
+  }
+  function ask() {
+    asked = performance.now();
     worker.postMessage({ id: ++request, board: Uint8Array.from(game.board) });
   }
 
   /** Lay out a board this size and carry on with its game, or start one. */
   function open() {
-    clearHint();
+    clearTimeout(timer);
+    if (game) clearHint();
     past = [];
     best = Number(load(bestKey(n))) || 0;
     boardEl.style.setProperty('--n', String(n));
@@ -153,7 +174,7 @@ export function mount(root: HTMLElement) {
       }),
     );
     const old = saved(n);
-    if (!old || !old.moves) return newGame();
+    if (watching || !old || !old.moves) return newGame(false);
     game = old;
     tiles.reset(Uint8Array.from(game.board));
     show();
@@ -161,9 +182,10 @@ export function mount(root: HTMLElement) {
     else say(status, 'Where you left off.', `${n}×${n}, ${fmt(game.moves)} ${game.moves === 1 ? 'move' : 'moves'} in.`);
   }
 
-  function newGame() {
+  function newGame(wayBack = !watching) {
+    clearTimeout(timer);
     // Leave a way back, in case that was a slip.
-    if (game?.moves && game.board.length === n * n) past = [game];
+    if (wayBack && game?.moves && game.board.length === n * n) past = [game];
     const seed = Math.floor(Math.random() * 2 ** 32);
     const board = start(seed, n);
     game = { seed, board: [...board], score: 0, moves: 0, undos: UNDOS, top: Math.max(...board) };
@@ -171,11 +193,16 @@ export function mount(root: HTMLElement) {
     tiles.reset(board, 'new');
     keep();
     show();
+    if (watching) {
+      say(status, 'The search plays itself.', 'It goes on until nothing can move.');
+      return ask();
+    }
     say(status, 'Your move.', past.length ? 'Undo brings the last game back.' : 'Swipe, or use the arrow keys.');
   }
 
   const KEYS: Record<string, Dir> = { ArrowUp: 0, ArrowRight: 1, ArrowDown: 2, ArrowLeft: 3, w: 0, d: 1, s: 2, a: 3 };
   pageKeys(root, (e) => {
+    if (watching) return false;
     const key = e.key.length === 1 ? e.key.toLowerCase() : e.key;
     if (key === 'u') undo();
     else if (key === 'h') hint();
@@ -185,6 +212,7 @@ export function mount(root: HTMLElement) {
   });
   let from: [number, number] | null = null;
   pad.addEventListener('pointerdown', (e) => {
+    if (watching) return;
     from = [e.clientX, e.clientY];
     pad.setPointerCapture(e.pointerId);
   });
@@ -205,7 +233,11 @@ export function mount(root: HTMLElement) {
       n = SIZE[l];
       open();
     },
-    onNew: newGame,
+    onNew: () => newGame(),
+    onWatch: (on) => {
+      watching = on;
+      open();
+    },
     keepsGames: true,
   });
   open();

@@ -14,13 +14,13 @@ const cells = Array.from({ length: CELLS }, (_, c) => ({ c, style: `grid-area:${
 <section class="hf g-root not-prose my-12" data-hf data-phase="setup" aria-label="Hidden fleet against a bot that counts layouts">
   <div class="hf-fit g-frame g-frame-duo mx-auto" style="--g-extra: 2rem">
     <div class="g-lead">
-      <GameBar />
+      <GameBar watch="AI vs AI" />
     </div>
 
     <div class="hf-boards mt-5">
       <div class="hf-theirs g-main">
         <div class="hf-head">
-          <h2 class="g-eyebrow">Its water</h2>
+          <h2 class="g-eyebrow" data-watch-text="AI 2's fleet">Its water</h2>
           <div class="hf-pips" aria-hidden="true">{FLEET.map((n) => <span data-hf-pip="bot" style={`--n:${n}`} />)}</div>
         </div>
         <div class="g-tray p-2.5 sm:p-3">
@@ -32,7 +32,7 @@ const cells = Array.from({ length: CELLS }, (_, c) => ({ c, style: `grid-area:${
       </div>
       <div class="hf-yours g-aside">
         <div class="hf-head">
-          <h2 class="g-eyebrow">Your fleet</h2>
+          <h2 class="g-eyebrow" data-watch-text="AI 1's fleet">Your fleet</h2>
           <div class="hf-pips hf-pips-you" aria-hidden="true">{FLEET.map((n) => <span data-hf-pip="you" style={`--n:${n}`} />)}</div>
         </div>
         <div class="g-tray p-2.5 sm:p-3">
@@ -52,7 +52,7 @@ const cells = Array.from({ length: CELLS }, (_, c) => ({ c, style: `grid-area:${
       </div>
       <label class="hf-play mx-auto mt-1 flex min-h-11 w-fit cursor-pointer items-center gap-2.5 text-[0.875rem] text-on-surface-variant">
         <input type="checkbox" class="g-switch" data-hf-odds checked />
-        Show the odds on your ships
+        <span data-watch-text="Show the odds before each shot">Show the odds on your ships</span>
       </label>
       <p class="g-spec mt-3"><span class="g-num" data-hf-count>4 ships each, sizes 4, 3, 3 and 2</span></p>
     </div>

@@ -15,7 +15,7 @@ const cells = Array.from({ length: 16 }, (_, i) => i);
 <section class="tz g-root not-prose my-12" data-tz aria-label="2048">
   <div class="tz-fit g-frame mx-auto">
     <div class="g-lead">
-      <GameBar />
+      <GameBar watch="Watch AI" />
 
       <dl class="g-stats mt-3">
         <div class="flex flex-col-reverse"><dt class="g-stat-label">Score</dt><dd class="g-stat-value" data-tz-score>0</dd></div>
@@ -33,7 +33,7 @@ const cells = Array.from({ length: 16 }, (_, i) => i);
 
     <div class="g-tail">
       <p class="g-status mt-3 min-h-13 text-center" data-tz-status aria-live="polite">Loading the board…</p>
-      <div class="tz-tools mt-1 flex items-center justify-center gap-2">
+      <div data-play-only class="tz-tools mt-1 flex items-center justify-center gap-2">
         <button type="button" class="g-btn g-btn-tonal g-btn-sm" data-tz-undo aria-keyshortcuts="U" title="Undo (U)" disabled>Undo (3)</button>
         <button type="button" class="g-btn g-btn-tonal g-btn-sm" data-tz-hint aria-keyshortcuts="H" title="Hint (H)" disabled>Hint</button>
       </div>

@@ -126,7 +126,7 @@ demo is the same kind of component, but it lives in its write-up and skips steps
 2–5 below.
 
 Every game has the same frame: `<GameBar />` on top (Easy, Medium, Hard, then
-New game), starting on Medium. The board and its controls should fit a 390×664
+AI vs AI and New game), starting on Medium. The board and its controls should fit a 390×664
 phone and a 1280×720 laptop; charts and other extras can sit below.
 On a laptop the player puts the board in the middle and the rest beside it: mark
 the parts with `.g-frame`, `.g-lead`, `.g-main` and `.g-tail` (see `games.css`),
@@ -136,8 +136,10 @@ and set `--g-ratio` if the board isn't square.
    the bar with `gameBar()` from `src/lib/games/bar.ts` and take keys through
    `src/lib/games/keys.ts`. `DESIGN.md` lists the shared keys; leave F, N, P
    and ? to them.
+   Pass `watch="AI vs AI"` to `<GameBar />` (or `"Watch AI"` if there is only one
+   side) and handle `onWatch`: the AI then plays every side by itself.
 2. Add an entry to `src/data/games.ts`: title, blurb, how-to-play text, what the
-   difficulty changes (`levels`), `pauses: true` if it runs in real time, who you're playing against, and the write-up it came from.
+   difficulty changes (`levels`), what watching the AI shows (`watch`, if it has the button), `pauses: true` if it runs in real time, who you're playing against, and the write-up it came from.
 3. Map its slug to the component in `src/pages/play/[game].astro`.
 4. Add a scene to `scripts/game-scenes.mjs`: a few lines that play the game to a
    moment worth a picture.
