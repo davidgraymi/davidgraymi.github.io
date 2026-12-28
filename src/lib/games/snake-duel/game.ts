@@ -4,10 +4,10 @@
 import { gameBar, type Level } from '../bar';
 import { flowKey, pageKeys, whenAway } from '../keys';
 import { loop, reducedMotion, say, stage } from '../stage';
-import { N, TARGET, choose, fairFood, impulse, newDuel, opposite, step, winner, type Choice, type Dir } from './engine';
+import { N, choose, fairFood, impulse, newDuel, opposite, plan, step, winner, type Choice, type Dir } from './engine';
 import weights from './weights.json';
 
-/** Milliseconds per move. On Easy the agent also skips looking a move ahead. */
+/** Milliseconds per move. */
 const PACE: Record<Level, number> = { easy: 190, medium: 135, hard: 90 };
 const BAR_MAX_REM = 2.6;
 const DEATHS = { wall: 'hit the wall', self: 'ran into itself', other: 'ran into the other snake', 'head-on': 'met head-on' } as const;
@@ -35,7 +35,8 @@ export function mount(root: HTMLElement) {
   let turns: Dir[] = [];
   let level: Level = 'medium';
   let watching = false;
-  const decide = (me: 0 | 1 = 1) => (level === 'easy' ? impulse : choose)(weights.w, game, me);
+  /** Easy goes on instinct, Medium looks one move ahead, Hard several. */
+  const decide = (me: 0 | 1 = 1) => (level === 'hard' ? plan(weights.w, game, me, Math.random) : (level === 'easy' ? impulse : choose)(weights.w, game, me));
   /** Starts the next round by itself while you watch. */
   let nextRound = 0;
   let acc = 0;
@@ -138,8 +139,7 @@ export function mount(root: HTMLElement) {
     else if (a.cause && b.cause) why = `${watching ? 'Both' : 'You both'} crashed; more food takes it.`;
     else if (watching && (a.cause ?? b.cause)) why = `${NAMES[a.cause ? 0 : 1]} ${DEATHS[(a.cause ?? b.cause)!]}.`;
     else if (a.cause) why = `You ${DEATHS[a.cause].replace('itself', 'yourself')}.`;
-    else if (b.cause) why = `It ${DEATHS[b.cause]}.`;
-    else why = `First to ${TARGET}.`;
+    else why = `It ${DEATHS[b.cause!]}.`;
     say(status, line, why);
     show(line, 'Next round');
     pauseBtn.disabled = true;
@@ -180,8 +180,8 @@ export function mount(root: HTMLElement) {
     clearTimeout(nextRound);
     if (phase !== 'paused') {
       deal();
-      if (watching) say(status, 'The agent plays itself.', `Eat ${TARGET}, or outlive the other.`);
-      else say(status, 'You are heading right.', `Eat ${TARGET}, or outlive it.`);
+      if (watching) say(status, 'The agent plays itself.', 'Outlive the other.');
+      else say(status, 'You are heading right.', 'Outlive it.');
     }
     phase = 'ready';
     wait = 600;
