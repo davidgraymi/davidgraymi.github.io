@@ -4,10 +4,10 @@
 import { gameBar, type Level } from '../bar';
 import { flowKey, pageKeys, whenAway } from '../keys';
 import { loop, reducedMotion, say, stage } from '../stage';
-import { N, TARGET, choose, fairFood, impulse, newDuel, opposite, step, winner, type Choice, type Dir } from './engine';
+import { N, choose, fairFood, impulse, newDuel, opposite, plan, step, winner, type Choice, type Dir } from './engine';
 import weights from './weights.json';
 
-/** Milliseconds per move. On Easy the agent also skips looking a move ahead. */
+/** Milliseconds per move. */
 const PACE: Record<Level, number> = { easy: 190, medium: 135, hard: 90 };
 const BAR_MAX_REM = 2.6;
 const DEATHS = { wall: 'hit the wall', self: 'ran into itself', other: 'ran into the other snake', 'head-on': 'met head-on' } as const;
@@ -32,7 +32,8 @@ export function mount(root: HTMLElement) {
   let choice: Choice = { dir: 2, values: [null, null, null, null] };
   let turns: Dir[] = [];
   let level: Level = 'medium';
-  const decide = () => (level === 'easy' ? impulse : choose)(weights.w, game, 1);
+  /** Easy goes on instinct, Medium looks one move ahead, Hard several. */
+  const decide = () => (level === 'hard' ? plan(weights.w, game, 1, Math.random) : (level === 'easy' ? impulse : choose)(weights.w, game, 1));
   let acc = 0;
   let wait = 0;
   const wins = { you: 0, bot: 0 };
@@ -132,8 +133,7 @@ export function mount(root: HTMLElement) {
     if (a.cause === 'head-on') why = won === 'draw' ? 'Head-on, and the same length.' : 'Head-on, and the longer snake takes it.';
     else if (a.cause && b.cause) why = 'You both crashed; more food takes it.';
     else if (a.cause) why = `You ${DEATHS[a.cause].replace('itself', 'yourself')}.`;
-    else if (b.cause) why = `It ${DEATHS[b.cause]}.`;
-    else why = `First to ${TARGET}.`;
+    else why = `It ${DEATHS[b.cause!]}.`;
     say(status, line, why);
     show(line, 'Next round');
     pauseBtn.disabled = true;
@@ -172,7 +172,7 @@ export function mount(root: HTMLElement) {
   function begin() {
     if (phase !== 'paused') {
       deal();
-      say(status, 'You are heading right.', `Eat ${TARGET}, or outlive it.`);
+      say(status, 'You are heading right.', 'Outlive it.');
     }
     phase = 'ready';
     wait = 600;

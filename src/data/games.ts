@@ -252,10 +252,10 @@ export const games: Game[] = [
     blurb: 'Two snakes, one board, one piece of food at a time. The other snake taught itself by playing.',
     howTo: [
       'Steer with the arrow keys or WASD, or swipe on the board. Space pauses. Both snakes move at the same moment and chase the same food.',
-      'Hit a wall, yourself or the other snake and you lose the round. Head-on, the longer snake wins. Eat 12 and you win outright.',
+      'Hit a wall, yourself or the other snake and you lose the round. Head-on, the longer snake wins.',
       'The bars by the score are how likely the agent thinks it is to win after each move it could make. Cut off its space and watch them fall.',
     ],
-    levels: 'How fast the snakes move. On Easy the agent also stops looking a move ahead.',
+    levels: 'How fast the snakes move, and how far the agent looks ahead: not at all on Easy, one move on Medium, several on Hard.',
     controls: 'Keyboard or swipe',
     length: '1–2 min a round',
     opponent: 'RL agent',
