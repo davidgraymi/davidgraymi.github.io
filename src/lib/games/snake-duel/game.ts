@@ -11,6 +11,8 @@ import weights from './weights.json';
 const PACE: Record<Level, number> = { easy: 190, medium: 135, hard: 90 };
 const BAR_MAX_REM = 2.6;
 const DEATHS = { wall: 'hit the wall', self: 'ran into itself', other: 'ran into the other snake', 'head-on': 'met head-on' } as const;
+const NAMES = ['AI 1', 'AI 2'];
+const NEXT_ROUND_MS = 2200;
 type Phase = 'idle' | 'ready' | 'running' | 'paused' | 'over';
 
 export function mount(root: HTMLElement) {
@@ -32,8 +34,11 @@ export function mount(root: HTMLElement) {
   let choice: Choice = { dir: 2, values: [null, null, null, null] };
   let turns: Dir[] = [];
   let level: Level = 'medium';
+  let watching = false;
   /** Easy goes on instinct, Medium looks one move ahead, Hard several. */
-  const decide = () => (level === 'hard' ? plan(weights.w, game, 1, Math.random) : (level === 'easy' ? impulse : choose)(weights.w, game, 1));
+  const decide = (me: 0 | 1 = 1) => (level === 'hard' ? plan(weights.w, game, me, Math.random) : (level === 'easy' ? impulse : choose)(weights.w, game, me));
+  /** Starts the next round by itself while you watch. */
+  let nextRound = 0;
   let acc = 0;
   let wait = 0;
   const wins = { you: 0, bot: 0 };
@@ -87,7 +92,7 @@ export function mount(root: HTMLElement) {
 
   function readout() {
     choice.values.forEach((v, d) => {
-      const p = v === null ? 0 : (v + 1) / 2;
+      const p = v === null ? 0 : Math.max(0, (v + 1) / 2);
       const top = v !== null && d === choice.dir;
       bars[d].style.height = `max(3px, ${(p * BAR_MAX_REM).toFixed(2)}rem)`;
       bars[d].toggleAttribute('data-top', top);
@@ -103,7 +108,7 @@ export function mount(root: HTMLElement) {
 
   function tick() {
     // One queued turn per step, so a quick up-left isn't lost.
-    let you = game.snakes[0].dir;
+    let you = watching ? decide(0).dir : game.snakes[0].dir;
     while (turns.length) {
       const t = turns.shift()!;
       if (t !== you && t !== opposite(you)) {
@@ -128,16 +133,18 @@ export function mount(root: HTMLElement) {
     else if (won === 1) wins.bot++;
     scores();
     const [a, b] = game.snakes;
-    const line = won === 'draw' ? 'A draw.' : won === 0 ? 'You win.' : 'The agent wins.';
+    const line = won === 'draw' ? 'A draw.' : watching ? `${NAMES[won]} wins.` : won === 0 ? 'You win.' : 'The agent wins.';
     let why: string;
     if (a.cause === 'head-on') why = won === 'draw' ? 'Head-on, and the same length.' : 'Head-on, and the longer snake takes it.';
-    else if (a.cause && b.cause) why = 'You both crashed; more food takes it.';
+    else if (a.cause && b.cause) why = `${watching ? 'Both' : 'You both'} crashed; more food takes it.`;
+    else if (watching && (a.cause ?? b.cause)) why = `${NAMES[a.cause ? 0 : 1]} ${DEATHS[(a.cause ?? b.cause)!]}.`;
     else if (a.cause) why = `You ${DEATHS[a.cause].replace('itself', 'yourself')}.`;
     else why = `It ${DEATHS[b.cause!]}.`;
     say(status, line, why);
     show(line, 'Next round');
     pauseBtn.disabled = true;
     view.redraw();
+    if (watching) nextRound = window.setTimeout(begin, NEXT_ROUND_MS);
   }
 
   const run = loop((dt) => {
@@ -170,9 +177,11 @@ export function mount(root: HTMLElement) {
     scores();
   }
   function begin() {
+    clearTimeout(nextRound);
     if (phase !== 'paused') {
       deal();
-      say(status, 'You are heading right.', 'Outlive it.');
+      if (watching) say(status, 'The agent plays itself.', 'Outlive the other.');
+      else say(status, 'You are heading right.', 'Outlive it.');
     }
     phase = 'ready';
     wait = 600;
@@ -182,6 +191,7 @@ export function mount(root: HTMLElement) {
     run.start();
   }
   function pause() {
+    clearTimeout(nextRound);
     if (phase !== 'running' && phase !== 'ready') return;
     phase = 'paused';
     run.stop();
@@ -189,6 +199,7 @@ export function mount(root: HTMLElement) {
     pauseBtn.textContent = 'Resume';
   }
   function reset() {
+    clearTimeout(nextRound);
     run.stop();
     phase = 'idle';
     wins.you = wins.bot = 0;
@@ -198,12 +209,13 @@ export function mount(root: HTMLElement) {
     pauseBtn.textContent = 'Pause';
     say(status, 'You are the plain one.', 'The amber one learned by playing.');
     view.redraw();
+    if (watching) begin();
   }
 
   // ---- input ----
   const KEYS: Record<string, Dir> = { arrowright: 0, d: 0, arrowdown: 1, s: 1, arrowleft: 2, a: 2, arrowup: 3, w: 3 };
   const turn = (d: Dir) => {
-    if ((phase === 'running' || phase === 'ready') && turns.length < 3) turns.push(d);
+    if (!watching && (phase === 'running' || phase === 'ready') && turns.length < 3) turns.push(d);
   };
   pageKeys(root, (e) => {
     const k = e.key.toLowerCase();
@@ -233,7 +245,7 @@ export function mount(root: HTMLElement) {
   whenAway(pause);
   startBtn.addEventListener('click', begin);
   pauseBtn.addEventListener('click', () => (phase === 'paused' ? begin() : pause()));
-  gameBar(root, { onLevel: (l) => (level = l), onNew: reset });
+  gameBar(root, { onLevel: (l) => (level = l), onNew: reset, onWatch: (on) => (watching = on) });
   startBtn.disabled = false;
   reset();
 }

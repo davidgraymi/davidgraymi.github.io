@@ -113,15 +113,41 @@ function hit(p: Body, m: Body): boolean {
   return true;
 }
 
-/** Advance the puck one tick, after both mallets have moved. Returns who scored, if anyone. */
-export function step(t: Table): { goal?: Side; hit?: Side } {
+/**
+ * Advance the puck one tick, after both mallets have moved. Returns who scored, if anyone.
+ * A puck faster than `limit` is slowed to it. Past the usual top speed the tick is split
+ * up, so the puck still can't jump through a mallet.
+ */
+export function step(t: Table, limit = MAX_PUCK): { goal?: Side; hit?: Side } {
   const p = t.puck;
   const speed = Math.hypot(p.vx, p.vy);
-  const k = (speed > MAX_PUCK ? MAX_PUCK / speed : 1) * (1 - FRICTION * DT);
+  const k = (speed > limit ? limit / speed : 1) * (1 - FRICTION * DT);
   p.vx *= k;
   p.vy *= k;
-  p.x += p.vx * DT;
-  p.y += p.vy * DT;
+  const parts = Math.max(1, Math.ceil(Math.min(speed, limit) / MAX_PUCK));
+  let who: Side | undefined;
+  for (let i = 0; i < parts; i++) {
+    const e = glide(t, DT / parts);
+    who = e.hit ?? who;
+    if (e.goal) return { goal: e.goal, hit: who };
+  }
+  return { hit: who };
+}
+
+/** While the network plays itself, each hit sends the puck off at least this much faster than the one before. */
+const HURRY = 0.12;
+export const hurry = (t: Table, hits: number) => {
+  const p = t.puck;
+  const speed = Math.hypot(p.vx, p.vy);
+  const k = speed > 1e-6 ? Math.max(1, (1 + hits * HURRY) / speed) : 1;
+  p.vx *= k;
+  p.vy *= k;
+};
+
+function glide(t: Table, dt: number): { goal?: Side; hit?: Side } {
+  const p = t.puck;
+  p.x += p.vx * dt;
+  p.y += p.vy * dt;
   rails(p);
   let who: Side | undefined;
   for (const side of ['agent', 'human'] as const) {
@@ -216,15 +242,15 @@ export function policy(w: ArrayLike<number>, input: number[]): [number, number] 
   return out;
 }
 
-export function moveAgent(t: Table, [ux, uy]: [number, number], speed = AGENT_SPEED) {
+export function moveAgent(t: Table, [ux, uy]: [number, number], speed = AGENT_SPEED, side: Side = 'agent') {
   const n = Math.max(1, Math.hypot(ux, uy));
   // Aim a tick ahead in the chosen direction; moveToward applies the cap.
-  const { x, y } = t.agent;
+  const { x, y } = t[side];
   const s = speed * Math.min(1, Math.hypot(ux, uy));
-  moveToward(t, 'agent', x + (ux / n) * speed * DT, y + (uy / n) * speed * DT, s);
+  moveToward(t, side, x + (ux / n) * speed * DT, y + (uy / n) * speed * DT, s);
 }
 
-/** The table turned around, so the same network can play the bottom in training. */
+/** The table turned around, so the same network can play the bottom. Moves it asks for there are turned around too. */
 export const flip = (t: Table): Table => {
   const f = (b: Body): Body => ({ x: W - b.x, y: H - b.y, vx: -b.vx, vy: -b.vy });
   return { puck: f(t.puck), agent: f(t.human), human: f(t.agent) };

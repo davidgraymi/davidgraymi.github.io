@@ -9,7 +9,7 @@ import GameBar from './GameBar.astro';
 
 <div class="g-frame g-frame-solo g-root lost-signal" style="--g-ratio: 1.8" data-lost-signal>
   <div class="g-lead">
-    <GameBar />
+    <GameBar watch="Watch AI" />
     <dl class="g-stats mt-4 mb-3">
       <div class="flex flex-col-reverse"><dt class="g-stat-label">Score</dt><dd class="g-stat-value" data-score>0</dd></div>
       <div class="flex flex-col-reverse"><dt class="g-stat-label">Best</dt><dd class="g-stat-value text-primary" data-best>0</dd></div>
@@ -37,7 +37,8 @@ import GameBar from './GameBar.astro';
 
   <div class="g-tail">
     <div class="g-foot mt-4 flex min-h-11 items-center justify-between gap-3">
-      <p class="g-status min-w-0">Drag, or use <kbd class="g-kbd">←</kbd> <kbd class="g-kbd">→</kbd></p>
+      <p data-play-only class="g-status min-w-0">Drag, or use <kbd class="g-kbd">←</kbd> <kbd class="g-kbd">→</kbd></p>
+      <p data-watch-only class="g-status min-w-0">It looks 1.5 seconds ahead</p>
       <button type="button" class="g-btn g-btn-tonal g-btn-sm shrink-0" data-pause disabled>Pause</button>
     </div>
   </div>
@@ -48,17 +49,14 @@ import GameBar from './GameBar.astro';
 <script>
   import { gameBar, type Level } from '~/lib/games/bar';
   import { flowKey, whenAway } from '~/lib/games/keys';
+  import { CELL, H, PW, W, dodge, steer, touches, type Packet } from '~/lib/games/lost-signal/autopilot';
 
   // Medium is the original game, so it keeps the best score people already have.
   const KEY: Record<Level, string> = { easy: 'lost-signal-best:easy', medium: 'lost-signal-best', hard: 'lost-signal-best:hard' };
   /** How fast packets fall, and how often a new one appears. */
   const SPEED: Record<Level, number> = { easy: 0.7, medium: 1, hard: 1.4 };
-  const W = 360;
-  const H = 200;
-  const CELL = 8;
-  const PW = 24;
-
-  type Packet = { x: number; y: number; v: number };
+  /** How often the autopilot thinks again, in seconds. */
+  const RETHINK = 0.05;
 
   for (const root of document.querySelectorAll<HTMLElement>('[data-lost-signal]')) {
     const $ = <T extends Element>(s: string) => root.querySelector(s) as T;
@@ -77,6 +75,9 @@ import GameBar from './GameBar.astro';
 
     let level: Level = 'medium';
     let best = 0;
+    /** The autopilot plays. Its scores don't count toward your best. */
+    let watching = false;
+    let rethink = 0;
     const readBest = () => {
       try {
         best = Number(localStorage.getItem(KEY[level])) || 0;
@@ -132,7 +133,7 @@ import GameBar from './GameBar.astro';
       running = false;
       cancelAnimationFrame(raf);
       const s = score();
-      if (s > best) {
+      if (!watching && s > best) {
         best = s;
         bestEl.textContent = String(best);
         try {
@@ -141,7 +142,7 @@ import GameBar from './GameBar.astro';
           /* ignore */
         }
       }
-      message.textContent = `Signal dropped at ${s}. Best ${best}.`;
+      message.textContent = watching ? `The AI lost the signal at ${s}.` : `Signal dropped at ${s}. Best ${best}.`;
       live.textContent = message.textContent;
       startBtn.textContent = 'Try again';
       pauseBtn.disabled = true;
@@ -156,8 +157,14 @@ import GameBar from './GameBar.astro';
       const pace = (reduced.matches ? 0.55 : 1) * SPEED[level] * (1 + t / 25);
 
       const k = (held.has('ArrowRight') || held.has('d') ? 1 : 0) - (held.has('ArrowLeft') || held.has('a') ? 1 : 0);
-      if (k) target = null;
-      if (target !== null) px += Math.sign(target - px) * Math.min(Math.abs(target - px), 260 * dt);
+      if (watching) {
+        rethink -= dt;
+        if (rethink <= 0) {
+          rethink = RETHINK;
+          target = dodge(packets, px, pace);
+        }
+      } else if (k) target = null;
+      if (target !== null) px = steer(px, target, dt);
       else px += k * 200 * dt;
       px = Math.max(PW / 2, Math.min(W - PW / 2, px));
 
@@ -167,14 +174,9 @@ import GameBar from './GameBar.astro';
         const x = Math.floor(Math.random() * (W / CELL)) * CELL;
         packets.push({ x, y: -CELL, v: 55 + Math.random() * 45 });
       }
-      const top = H - CELL * 2;
       for (const p of packets) p.y += p.v * pace * dt;
       packets = packets.filter((p) => p.y < H);
-      const hit = packets.some(
-        (p) =>
-          p.y + CELL > top + CELL && p.x < px + PW / 2 && p.x + CELL > px - PW / 2 ||
-          p.y + CELL > top && p.y < top + CELL && p.x < px + CELL / 2 && p.x + CELL > px - CELL / 2,
-      );
+      const hit = packets.some((p) => touches(p, px));
 
       scoreEl.textContent = String(score());
       draw();
@@ -187,6 +189,7 @@ import GameBar from './GameBar.astro';
       running = true;
       packets = [];
       t = 0;
+      rethink = 0;
       spawn = 0;
       px = W / 2;
       target = null;
@@ -235,11 +238,13 @@ import GameBar from './GameBar.astro';
       pauseBtn.disabled = true;
       overlay.hidden = false;
       draw();
+      if (watching) start();
     };
     pauseBtn.addEventListener('click', () => (running ? pause() : resume()));
     gameBar(root, {
       onLevel: (l) => (level = l),
       onNew: reset,
+      onWatch: (on) => (watching = on),
     });
 
     // A tap anywhere on the idle screen starts, not just on the button.
@@ -260,6 +265,7 @@ import GameBar from './GameBar.astro';
       if (!ownsFocus(key)) return;
       if (document.querySelector('dialog[open]')) return;
       if (flowKey(e, running, resume, pause)) e.preventDefault();
+      else if (watching) return;
       else if (!running && steering.has(key)) {
         e.preventDefault();
         resume();
@@ -276,15 +282,16 @@ import GameBar from './GameBar.astro';
       return ((e.clientX - r.left) / r.width) * W;
     };
     canvas.addEventListener('pointerdown', (e) => {
+      if (watching) return;
       if (!running) resume();
       target = toX(e);
     });
     canvas.addEventListener('pointermove', (e) => {
-      if (running && (e.buttons || e.pointerType === 'mouse')) target = toX(e);
+      if (running && !watching && (e.buttons || e.pointerType === 'mouse')) target = toX(e);
     });
 
     // Tabbing or clicking away to the rest of the page, or another window, pauses.
-    document.addEventListener('focusin', (e) => running && !root.contains(e.target as Node) && pause());
+    document.addEventListener('focusin', (e) => running && !watching && !root.contains(e.target as Node) && pause());
     whenAway(pause);
 
     const refresh = () => {

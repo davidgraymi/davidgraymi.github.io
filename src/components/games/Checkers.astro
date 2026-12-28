@@ -16,16 +16,16 @@ const cells = Array.from({ length: 64 }, (_, i) => {
 <section class="ck g-root not-prose my-12" data-ck aria-label="Checkers against a bot with a learned evaluation">
   <div class="ck-fit g-frame mx-auto">
     <div class="g-lead">
-      <GameBar />
+      <GameBar watch="AI vs AI" />
 
       <!-- How it rates its chances, right above the board it's about. -->
       <div class="mt-6 px-1">
         <div class="flex items-baseline justify-between gap-3">
-          <p class="g-eyebrow">The bot's chance of winning</p>
+          <p class="g-eyebrow" data-watch-text="AI 2's chance of winning">The bot's chance of winning</p>
           <p class="g-num text-[0.875rem] font-semibold text-primary" data-ck-eval-text>—</p>
         </div>
         <div class="ck-eval mt-2" aria-hidden="true"><span data-ck-eval></span></div>
-        <p class="g-note mt-2 min-h-5">It expects <span class="g-num text-on-surface" data-ck-line></span></p>
+        <p class="g-note mt-2 min-h-5"><span data-watch-text="Expected next:">It expects</span> <span class="g-num text-on-surface" data-ck-line></span></p>
       </div>
     </div>
 
@@ -50,8 +50,8 @@ const cells = Array.from({ length: 64 }, (_, i) => {
     <div class="g-tail">
       <p class="g-status mt-6 min-h-7 text-center" data-ck-status aria-live="polite">Loading the bot…</p>
       <dl class="ck-left mt-3 flex justify-center gap-8 text-[0.875rem] text-on-surface-variant">
-        <div class="flex items-center gap-2"><dt>You</dt><dd class="g-num font-semibold text-on-surface" data-ck-left="1">12</dd></div>
-        <div class="flex items-center gap-2"><dt>Bot</dt><dd class="g-num font-semibold text-primary" data-ck-left="2">12</dd></div>
+        <div class="flex items-center gap-2"><dt data-watch-text="AI 1">You</dt><dd class="g-num font-semibold text-on-surface" data-ck-left="1">12</dd></div>
+        <div class="flex items-center gap-2"><dt data-watch-text="AI 2">Bot</dt><dd class="g-num font-semibold text-primary" data-ck-left="2">12</dd></div>
       </dl>
       <p class="g-spec mt-4"><span>68 learned weights</span><span>Alpha-beta search</span><span>On your device</span></p>
     </div>

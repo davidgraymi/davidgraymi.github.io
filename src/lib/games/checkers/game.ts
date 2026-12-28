@@ -18,6 +18,8 @@ const OPENING = 22;
 const LOOSE = 0.04;
 /** Long enough to see that it is the bot's move, even when the answer is instant. */
 const MIN_THINK_MS = 450;
+/** The same, but slow enough to follow when both sides are the bot. */
+const WATCH_THINK_MS = 1000;
 const YOU: Player = 1;
 const BOT: Player = 2;
 
@@ -42,6 +44,7 @@ export function mount(root: HTMLElement) {
   let quiet = 0;
   let over = false;
   let level: Level = 'medium';
+  let watching = false;
   let request = 0;
   let cursor = 21;
 
@@ -56,10 +59,13 @@ export function mount(root: HTMLElement) {
     status.append(span);
   }
 
+  /** What to call a side at the start of a sentence. */
+  const named = (p: Player) => (watching ? `AI ${p}` : p === YOU ? 'You' : 'The bot');
+
   const options = () => legal.filter((m) => picked.every((s, i) => m.path[i] === s));
 
   function render() {
-    const mine = turn === YOU && !over;
+    const mine = turn === YOU && !over && !watching;
     const opts = mine && picked.length ? options() : [];
     // Where the picked piece can go next, and where each full move ends.
     const next = new Set(opts.map((m) => m.path[picked.length]));
@@ -78,16 +84,16 @@ export function mount(root: HTMLElement) {
       el.toggleAttribute('data-doomed', doomed.has(s));
       el.toggleAttribute('data-last', !!last && (last.path[0] === s || last.path.at(-1) === s));
       el.tabIndex = s === cursor ? 0 : -1;
-      const what = v ? `${o === YOU ? 'your' : "the bot's"} ${isKing(v) ? 'king' : 'man'}` : 'empty';
+      const what = v ? `${watching ? `AI ${o}'s` : o === YOU ? 'your' : "the bot's"} ${isKing(v) ? 'king' : 'man'}` : 'empty';
       const can = next.has(s) || ends.has(s) ? ', legal move' : movable.has(s) ? ', can move' : '';
       el.setAttribute('aria-label', `Square ${s + 1}, ${what}${can}`);
     });
     for (const p of [1, 2] as const) left[p].textContent = String(board.reduce((n, v) => n + Number(owner(v) === p), 0));
   }
 
-  function showResult(r: Result | null) {
+  function showResult(r: Result | null, by: Player = BOT) {
     // The bot's chance of winning, from its own score of the position.
-    const p = r ? (r.value + 1) / 2 : 0.5;
+    const p = r ? ((by === BOT ? r.value : -r.value) + 1) / 2 : 0.5;
     fill.style.width = `${(p * 100).toFixed(1)}%`;
     evalText.textContent = r ? `${Math.round(p * 100)}%` : '—';
     lineEl.textContent = r ? r.line.slice(0, 5).map(notate).join('  ') : '';
@@ -104,11 +110,11 @@ export function mount(root: HTMLElement) {
     seen.push(keyOf(board, turn));
     legal = moves(board, turn);
     animate(m);
-    if (!legal.length) return end(turn === YOU ? 'The bot wins.' : 'You win.', 'No moves left. Another?');
+    if (!legal.length) return end(`${named(other(turn))} ${turn === YOU || watching ? 'wins' : 'win'}.`, 'No moves left. Another?');
     if (quiet >= DRAW_PLIES) return end('A draw.', '40 moves each without progress.');
     if (seen.filter((k) => k === seen.at(-1)).length >= 3) return end('A draw.', 'The same position three times.');
     render();
-    if (turn === BOT) think();
+    if (turn === BOT || watching) think();
     else {
       const got = m.captured.length ? `It took ${m.captured.length === 1 ? 'a piece' : `${m.captured.length} pieces`}.` : crowned && isKing(board[m.path.at(-1)!]) ? 'It has a king.' : `It played ${notate(m)}.`;
       say(legal[0].captured.length ? 'You must capture.' : 'Your move.', got);
@@ -134,24 +140,25 @@ export function mount(root: HTMLElement) {
   function think() {
     const id = ++request;
     const t0 = performance.now();
-    say('Thinking');
+    if (watching) say(`${named(turn)} to move.`, last ? `${named(other(turn))} played ${notate(last)}.` : '');
+    else say('Thinking');
     worker.onmessage = (e: MessageEvent<{ id: number; result: Result }>) => {
       if (e.data.id !== request) return;
       setTimeout(
         () => {
           if (id !== request) return;
-          showResult(e.data.result);
+          showResult(e.data.result, turn);
           play(e.data.result.best);
         },
-        Math.max(0, MIN_THINK_MS - (performance.now() - t0)),
+        Math.max(0, (watching ? WATCH_THINK_MS : MIN_THINK_MS) - (performance.now() - t0)),
       );
     };
-    worker.postMessage({ id, board, player: BOT, ...LEVELS[level], seen, loose: board.filter(Boolean).length >= OPENING ? LOOSE : 0 });
+    worker.postMessage({ id, board, player: turn, ...LEVELS[level], seen, loose: board.filter(Boolean).length >= OPENING ? LOOSE : 0 });
   }
 
   function press(s: number) {
     cursor = s;
-    if (turn !== YOU || over) return render();
+    if (turn !== YOU || over || watching) return render();
     if (picked.length) {
       const opts = options();
       const direct = opts.filter((m) => m.path[m.path.length - 1] === s);
@@ -183,7 +190,8 @@ export function mount(root: HTMLElement) {
     over = false;
     showResult(null);
     render();
-    say('Your move.', 'Pick a ringed piece.');
+    if (watching) think();
+    else say('Your move.', 'Pick a ringed piece.');
   }
 
   squares.forEach((el, s) => {
@@ -210,6 +218,7 @@ export function mount(root: HTMLElement) {
   gameBar(root, {
     onLevel: (l) => (level = l),
     onNew: newGame,
+    onWatch: (on) => (watching = on),
   });
   newGame();
 }

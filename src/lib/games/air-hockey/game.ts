@@ -4,7 +4,7 @@
 import { gameBar, type Level } from '../bar';
 import { flowKey, pageKeys, whenAway } from '../keys';
 import { loop, reducedMotion, say, stage } from '../stage';
-import { AGENT_SPEED, DECIDE_EVERY, DT, GOAL_W, GUARD_Y, H, HUMAN_SPEED, MALLET_R, PUCK_R, W, faceOff, forecast, moveAgent, moveToward, observe, policy, step, type Side } from './engine';
+import { AGENT_SPEED, DECIDE_EVERY, DT, GOAL_W, GUARD_Y, H, HUMAN_SPEED, MALLET_R, PUCK_R, W, faceOff, flip, forecast, hurry, moveAgent, moveToward, observe, policy, step, type Side } from './engine';
 import weights from './weights.json';
 
 const TARGET = 7;
@@ -13,6 +13,7 @@ const SPEED: Record<Level, number> = { easy: 0.8, medium: AGENT_SPEED, hard: 2 }
 const KEY_SPEED = 1.7;
 /** A puck left on one side this long goes to the other player. */
 const STALL_S = 7;
+const NAMES: Record<Side, string> = { human: 'AI 1', agent: 'AI 2' };
 type Phase = 'idle' | 'ready' | 'running' | 'paused' | 'over';
 
 export function mount(root: HTMLElement) {
@@ -27,10 +28,16 @@ export function mount(root: HTMLElement) {
   const scoreEls = { human: $('[data-ah-score="human"]'), agent: $('[data-ah-score="agent"]') };
 
   let level: Level = 'medium';
+  let watching = false;
   let phase: Phase = 'idle';
   let table = faceOff('human');
   let score = { human: 0, agent: 0 };
   let act: [number, number] = [0, 0];
+  /** What the network does with your mallet, when it has both. */
+  let yourAct: [number, number] = [0, 0];
+  /** Hits since the last goal, and who made the latest. Watching, each one speeds the puck up. */
+  let hits = 0;
+  let hitter: Side | undefined;
   let ahead = forecast(table.puck);
   let ticks = 0;
   let acc = 0;
@@ -126,16 +133,25 @@ export function mount(root: HTMLElement) {
     if (ticks++ % DECIDE_EVERY === 0) {
       ahead = forecast(table.puck);
       act = policy(weights.w, observe(table, ahead));
+      if (watching) {
+        const [x, y] = policy(weights.w, observe(flip(table)));
+        yourAct = [-x, -y];
+      }
     }
     moveAgent(table, act, SPEED[level]);
-    moveHuman();
-    const e = step(table);
+    if (watching) moveAgent(table, yourAct, SPEED[level], 'human');
+    else moveHuman();
+    const e = step(table, watching ? Infinity : undefined);
+    if (watching && e.hit && e.hit !== hitter) {
+      hitter = e.hit;
+      hurry(table, ++hits);
+    }
     if (e.goal) return goal(e.goal);
     const side: Side = table.puck.y < H / 2 ? 'agent' : 'human';
     stall = side === stallSide ? stall + DT : 0;
     stallSide = side;
     if (stall > STALL_S) {
-      say(status, 'Seven seconds on one side.', side === 'human' ? 'The puck goes to the agent.' : 'The puck is yours.');
+      say(status, 'Seven seconds on one side.', watching ? `The puck goes to ${NAMES[side === 'human' ? 'agent' : 'human']}.` : side === 'human' ? 'The puck goes to the agent.' : 'The puck is yours.');
       place(side === 'human' ? 'agent' : 'human');
     }
   }
@@ -158,18 +174,21 @@ export function mount(root: HTMLElement) {
   }
 
   function goal(who: Side) {
+    hits = 0;
+    hitter = undefined;
     score[who]++;
     scoreEls[who].textContent = String(score[who]);
     if (score[who] === TARGET) {
       phase = 'over';
       run.stop();
       pauseBtn.disabled = true;
-      const line = who === 'human' ? `You win, ${score.human}–${score.agent}.` : `The agent wins, ${score.agent}–${score.human}.`;
+      const line = watching ? `${NAMES[who]} wins, ${Math.max(score.human, score.agent)}–${Math.min(score.human, score.agent)}.` : who === 'human' ? `You win, ${score.human}–${score.agent}.` : `The agent wins, ${score.agent}–${score.human}.`;
       say(status, line);
       show(line, 'Rematch');
       return;
     }
-    say(status, who === 'human' ? 'You score.' : 'It scores.', who === 'human' ? 'It serves.' : 'Your puck.');
+    if (watching) say(status, `${NAMES[who]} scores.`, `${NAMES[who === 'human' ? 'agent' : 'human']} serves.`);
+    else say(status, who === 'human' ? 'You score.' : 'It scores.', who === 'human' ? 'It serves.' : 'Your puck.');
     place(who === 'human' ? 'agent' : 'human');
   }
 
@@ -204,8 +223,12 @@ export function mount(root: HTMLElement) {
     show('First to seven.', 'Start match');
     pauseBtn.disabled = true;
     pauseBtn.textContent = 'Pause';
-    say(status, 'You defend the bottom.', 'You hit first.');
+    hits = 0;
+    hitter = undefined;
+    if (watching) say(status, 'The agent plays itself.', 'AI 1 has the bottom.');
+    else say(status, 'You defend the bottom.', 'You hit first.');
     view.redraw();
+    if (watching) begin();
   }
   function begin() {
     if (phase === 'over') reset();
@@ -265,7 +288,7 @@ export function mount(root: HTMLElement) {
   hint.addEventListener('change', view.redraw);
   startBtn.addEventListener('click', begin);
   pauseBtn.addEventListener('click', () => (phase === 'paused' ? begin() : pause()));
-  gameBar(root, { onLevel: (l) => (level = l), onNew: reset });
+  gameBar(root, { onLevel: (l) => (level = l), onNew: reset, onWatch: (on) => (watching = on) });
 
   startBtn.disabled = false;
   reset();

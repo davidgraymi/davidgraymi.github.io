@@ -285,13 +285,47 @@
     flex-wrap: nowrap;
   }
   .g-bar .g-btn {
+    gap: 0;
     white-space: nowrap;
+  }
+  /* With a watch button there are three things to fit on a phone. */
+  .g-bar:has(> .g-watch) {
+    --bar: max(100%, min(22.75rem, 100vw - 1.5rem));
+    container-type: inline-size;
+  }
+  .g-bar .g-watch {
+    min-height: 40px;
+    margin-left: auto;
+    padding-inline: 0.8rem;
+    font-size: 0.875rem;
+  }
+  .g-watch[aria-pressed='true'] {
+    background: color-mix(in srgb, var(--md-sys-color-primary) 16%, transparent);
+    color: var(--md-sys-color-primary);
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--md-sys-color-primary) 55%, transparent);
+  }
+  @container (max-width: 26rem) {
+    .g-bar-long {
+      display: none;
+    }
+    .g-bar .g-seg-btn {
+      padding-inline: 0.7rem;
+    }
+  }
+  @container (max-width: 22rem) {
+    .g-bar .g-seg-btn {
+      padding-inline: 0.5rem;
+    }
+    .g-bar .g-watch {
+      padding-inline: 0.55rem;
+    }
   }
   @media (max-width: 359px) {
     .g-bar .g-seg-btn {
-      padding-inline: 0.65rem;
+      padding-inline: 0.4rem;
     }
-    .g-bar .g-btn {
+    .g-bar .g-btn,
+    .g-bar .g-watch {
       padding-inline: 0.4rem;
     }
   }
@@ -332,6 +366,15 @@
     .g-btn-sm {
       min-height: 44px;
     }
+  }
+
+  /* While the AI plays itself the board isn't yours to touch, and what only a player
+     needs goes away. Overlays keep their buttons. */
+  .g-root[data-watching] .g-main {
+    pointer-events: none;
+  }
+  .g-root[data-watching] .g-veil {
+    pointer-events: auto;
   }
 
   /* ---- tags: a result, a verdict ---- */
@@ -481,6 +524,11 @@
 .g-root.g-root li + li {
   margin-top: 0;
 }
+/* Unlayered, so it beats the layout utilities on the same elements. */
+.g-root[data-watching] [data-play-only],
+.g-root:not([data-watching]) [data-watch-only] {
+  display: none;
+}
 
 /* ---- The player on a laptop: the board takes the height, everything else the sides ----
 
@@ -563,6 +611,12 @@
   }
 
   /* In a rail, things stack and read from the left. */
+  .play-game .g-frame .g-bar-long {
+    display: inline;
+  }
+  .play-game .g-frame .g-bar > .g-watch {
+    margin-left: 0;
+  }
   .play-game .g-frame .g-bar {
     width: 100%;
     margin-inline: 0;
@@ -579,7 +633,11 @@
     background: var(--g-fill);
     color: var(--md-sys-color-on-surface);
   }
-  .play-game .g-frame .g-bar > .g-btn:hover {
+  .play-game .g-frame .g-bar > .g-watch[aria-pressed='true'] {
+    background: color-mix(in srgb, var(--md-sys-color-primary) 16%, transparent);
+    color: var(--md-sys-color-primary);
+  }
+  .play-game .g-frame .g-bar > .g-btn:not([aria-pressed='true']):hover {
     background: var(--g-fill-strong);
     text-decoration: none;
   }

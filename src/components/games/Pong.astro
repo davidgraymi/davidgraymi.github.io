@@ -7,21 +7,23 @@
  */
 import GameBar from './GameBar.astro';
 import { ACTIONS, INPUTS } from '~/lib/games/pong/engine';
+/** What the two paddles are called while the AI plays itself. */
+const watched: Partial<Record<(typeof INPUTS)[number], string>> = { 'Its paddle': 'AI 2’s paddle', 'Your paddle': 'AI 1’s paddle' };
 const glyphs = ['↑', '·', '↓'];
 ---
 
 <section class="pong g-root not-prose my-12" data-pong aria-label="Pong against a policy network">
   <div class="pong-fit g-frame mx-auto" style="--g-ratio: 1.32">
     <div class="g-lead">
-      <GameBar />
+      <GameBar watch="AI vs AI" />
 
       <dl class="mt-4 grid grid-cols-2 text-center">
         <div class="flex flex-col-reverse">
-          <dt class="g-stat-label">You</dt>
+          <dt class="g-stat-label" data-watch-text="AI 1">You</dt>
           <dd class="g-stat-value text-[2.25rem]" data-pong-score="left">0</dd>
         </div>
         <div class="flex flex-col-reverse">
-          <dt class="g-stat-label">Network</dt>
+          <dt class="g-stat-label" data-watch-text="AI 2">Network</dt>
           <dd class="g-stat-value text-[2.25rem] text-primary" data-pong-score="right">0</dd>
         </div>
       </dl>
@@ -49,7 +51,7 @@ const glyphs = ['↑', '·', '↓'];
           {
             INPUTS.map((name) => (
               <div>
-                <dt class="text-[0.75rem] text-on-surface-variant">{name}</dt>
+                <dt class="text-[0.75rem] text-on-surface-variant" data-watch-text={watched[name]}>{name}</dt>
                 <dd class="pong-meter">
                   <span data-pong-input />
                 </dd>

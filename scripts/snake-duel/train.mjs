@@ -7,9 +7,11 @@
 // exchange ahead. Half the games are against itself, half against a greedy
 // player. A win is 1, a loss is -1 and eating is worth a little on the way. A
 // draw is nearly as bad as a loss: score it 0 and the snakes learn to end every
-// round head-on at the food. Output: src/lib/games/snake-duel/weights.json
+// round head-on at the food. Going back over the same squares without eating costs
+// a little each time, or two copies of the agent circle the food forever, each
+// waiting for the other. Output: src/lib/games/snake-duel/weights.json
 import { writeFile } from 'node:fs/promises';
-import { HID, IN, PARAMS, choose, features, glance, newDuel, spawnFood, step, value, winner, next, opposite, N } from '../../src/lib/games/snake-duel/engine.ts';
+import { HID, IN, PARAMS, choose, features, glance, newDuel, spawnFood, step, value, impulse, fairFood, toll, winner, next, opposite, N } from '../../src/lib/games/snake-duel/engine.ts';
 
 const GAMES = 8000, MAX_TICKS = 700, GAMMA = 0.99, LAMBDA = 0.8, FOOD = 0.1, DRAW = -0.6;
 const rng = (seed) => () => {
@@ -19,7 +21,7 @@ const rng = (seed) => () => {
   t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
   return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
 };
-const rand = rng(6);
+const rand = rng(8);
 const w = Float64Array.from({ length: PARAMS }, () => (rand() - 0.5) * 0.4);
 
 function play(pick, r, onEnd, shuffle = false) {
@@ -57,6 +59,21 @@ function test(games = 200) {
   return { win: win / games, loss: loss / games, eaten: eaten / games, ticks: ticks / games };
 }
 
+/** The share of games against itself that never finish, with and without looking ahead. */
+function stuck(games = 60) {
+  return [choose, impulse].map((f) => {
+    const r = rng(43);
+    let n = 0;
+    for (let i = 0; i < games; i++) {
+      const g = newDuel();
+      fairFood(g, r);
+      while (winner(g) === null && g.ticks < 1500) step(g, [f(w, g, 0).dir, f(w, g, 1).dir], r);
+      if (winner(g) === null) n++;
+    }
+    return n / games;
+  });
+}
+
 const traces = [new Float64Array(PARAMS), new Float64Array(PARAMS)];
 const h = new Array(HID);
 /** Decay the trace, then add dV/dw at x. */
@@ -77,9 +94,11 @@ function accumulate(e, x) {
 let best = { score: -Infinity };
 for (let n = 0; n <= GAMES; n++) {
   if (n % 1000 === 0) {
-    const t = test();
+    const t = test(), [ahead, alone] = stuck();
+    Object.assign(t, { ahead, alone });
     console.log(n, JSON.stringify(t));
-    if (t.win - t.loss > best.score) best = { score: t.win - t.loss, games: n, ...t, w: Array.from(w, (x) => +x.toFixed(4)) };
+    const score = t.win - t.loss - ahead - alone;
+    if (score > best.score) best = { score, games: n, ...t, w: Array.from(w, (x) => +x.toFixed(4)) };
   }
   const lr = 0.003 * (1 - 0.9 * (n / GAMES)), eps = 0.08 * (1 - n / GAMES);
   traces.forEach((e) => e.fill(0));
@@ -98,7 +117,7 @@ for (let n = 0; n <= GAMES; n++) {
       }
       accumulate(traces[me], x);
       prev[me] = value(w, x);
-      eaten[me] = 0;
+      eaten[me] = -toll(x); // paid for on the next move
     }
     return dir;
   };
@@ -106,12 +125,12 @@ for (let n = 0; n <= GAMES; n++) {
   // Half the games are against the greedy player. Against only itself, it learns
   // to mirror itself. The first food moves around for the same reason.
   const seat = n % 4;
-  const { res } = play([seat === 0 ? greedy : pick, seat === 1 ? greedy : pick], rand, (g) => g.snakes.forEach((s, i) => { if (s.eaten > had[i]) { eaten[i] = FOOD; had[i] = s.eaten; } }), true);
+  const { res } = play([seat === 0 ? greedy : pick, seat === 1 ? greedy : pick], rand, (g) => g.snakes.forEach((s, i) => { if (s.eaten > had[i]) { eaten[i] += FOOD; had[i] = s.eaten; } }), true);
   for (const me of [0, 1]) {
     if (prev[me] === null || res === null) continue;
     const z = res === 'draw' ? DRAW : res === me ? 1 : -1;
     for (let i = 0; i < PARAMS; i++) w[i] += lr * (z - prev[me]) * traces[me][i];
   }
 }
-console.log('best', best.games, best.win, best.loss);
-await writeFile(new URL('../../src/lib/games/snake-duel/weights.json', import.meta.url), JSON.stringify({ games: best.games, winVsGreedy: best.win, lossVsGreedy: best.loss, w: best.w }) + '\n');
+console.log('best', best.games, best.win, best.loss, 'stuck', best.ahead, best.alone);
+await writeFile(new URL('../../src/lib/games/snake-duel/weights.json', import.meta.url), JSON.stringify({ games: best.games, winVsGreedy: best.win, lossVsGreedy: best.loss, stuckVsItself: best.ahead, w: best.w }) + '\n');

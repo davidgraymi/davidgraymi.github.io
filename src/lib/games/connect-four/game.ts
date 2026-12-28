@@ -18,6 +18,9 @@ const BAR_MAX_REM = 3.1;
  */
 const STEPS: Record<Level, number> = { easy: 1, medium: 3, hard: K_MAX };
 
+/** While you watch: how long a move stays up before the other side starts thinking. */
+const WATCH_MS = 800;
+
 const pct = (p: number) => (p >= 0.995 ? '100' : p < 0.005 ? '0' : (p * 100).toFixed(0));
 
 export function mount(root: HTMLElement) {
@@ -38,6 +41,8 @@ export function mount(root: HTMLElement) {
   let board = new Board();
   let level = startLevel(root);
   let humanFirst = true;
+  /** The model plays both colors. */
+  let watching = false;
   let ready = false;
   let over = false;
   let thinking = false;
@@ -46,7 +51,11 @@ export function mount(root: HTMLElement) {
   let totalMs = 0;
 
   const humanColour = () => (humanFirst ? 1 : 2);
-  const humansTurn = () => !over && board.toMove === humanColour();
+  /** 1 or 2: whose discs are the plain ones is up to `humanFirst`, as in a game you play. */
+  const sideOf = (who: 'human' | 'model') => (who === 'human' ? 'AI 1' : 'AI 2');
+  const humansTurn = () => !over && !watching && board.toMove === humanColour();
+
+  const mover = () => (board.toMove === humanColour() ? 'human' : 'model');
 
   // ---- worker ----
   const worker = new Worker(new URL('./worker.ts', import.meta.url), { type: 'module' });
@@ -128,7 +137,7 @@ export function mount(root: HTMLElement) {
         const v = t < 0.45 ? 0 : ((t - 0.45) / 0.55) ** 1.5; // only the hottest few holes
         heats.get(`${r}-${i % COLS}`)!.style.opacity = String(0.95 * v);
       });
-      setStatus('Thinking', `· leaning to column ${top + 1}`);
+      setStatus(watching ? `${sideOf(mover())} is thinking` : 'Thinking', `· leaning to column ${top + 1}`);
     } else heats.forEach((h) => (h.style.opacity = '0'));
   }
 
@@ -140,6 +149,7 @@ export function mount(root: HTMLElement) {
       renderBoard(win);
       heats.forEach((h) => (h.style.opacity = '0'));
       if (!win) setStatus('A draw.', 'Board full.');
+      else if (watching) setStatus(`${sideOf(who)} wins.`, `In ${board.moves.length} moves.`);
       else if (who === 'human') setStatus('You win.', level === 'hard' ? 'Not many people do.' : 'Try the next level up.');
       else setStatus('The model wins.', 'Try again?');
       return true;
@@ -162,7 +172,7 @@ export function mount(root: HTMLElement) {
     requestId++;
     renderBoard();
     showStep(null);
-    setStatus('Thinking');
+    setStatus(watching ? `${sideOf(mover())} is thinking` : 'Thinking');
     worker.postMessage({ type: 'think', id: requestId, tokens: board.tokens(), maxSteps: STEPS[level] });
   }
 
@@ -171,14 +181,16 @@ export function mount(root: HTMLElement) {
     thinking = false;
     const s = last;
     const c = level === 'easy' ? sampledColumn(s) : contendingColumn(s);
+    const who = watching ? mover() : 'model';
     const r = board.play(c);
     heats.forEach((h) => (h.style.opacity = '0'));
     renderBoard();
-    if (finishIfOver(r, c, 'model')) return;
-    setStatus(
-      `Column ${c + 1}.`,
-      `${s.step} step${s.step === 1 ? '' : 's'} in ${(totalMs / 1000).toFixed(2)} s. Your move.`,
-    );
+    if (finishIfOver(r, c, who)) return;
+    const took = `${s.step} step${s.step === 1 ? '' : 's'} in ${(totalMs / 1000).toFixed(2)} s.`;
+    if (!watching) return setStatus(`Column ${c + 1}.`, `${took} Your move.`);
+    setStatus(`${sideOf(who)}: column ${c + 1}.`, took);
+    const id = requestId;
+    setTimeout(() => id === requestId && modelTurn(), WATCH_MS);
   }
 
   function newGame() {
@@ -191,7 +203,7 @@ export function mount(root: HTMLElement) {
     renderBoard();
     showStep(null);
     if (!ready) return;
-    if (humanFirst) setStatus('Your move.', 'Pick a column, or press 1–7.');
+    if (humanFirst && !watching) setStatus('Your move.', 'Pick a column, or press 1–7.');
     else modelTurn();
   }
 
@@ -218,5 +230,5 @@ export function mount(root: HTMLElement) {
     humanFirst = !second.checked;
     newGame();
   });
-  gameBar(root, { onLevel: (l) => (level = l), onNew: newGame });
+  gameBar(root, { onLevel: (l) => (level = l), onNew: newGame, onWatch: (on) => (watching = on) });
 }
